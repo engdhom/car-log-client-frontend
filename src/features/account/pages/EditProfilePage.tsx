@@ -186,11 +186,12 @@ function EditForm({ profile }: { profile: Profile }) {
 
       <div className={styles.twoColumns}>
         <div className={styles.phone}>
-          <span className={styles.phoneLabel} id="phone-label">رقم الجوال</span>
+          <span className={styles.phoneLabel} aria-hidden="true">رقم الجوال</span>
           <div className={styles.phoneControls} dir="ltr">
             <div className={styles.dialCode}>
               <Dropdown
                 label="رمز الدولة"
+                hideLabel
                 emptyText="لا توجد نتائج"
                 options={DIAL_CODES.map((code) => ({ value: code, label: code }))}
                 value={values.dialCode}
@@ -198,8 +199,8 @@ function EditForm({ profile }: { profile: Profile }) {
               />
             </div>
             <div className={styles.phoneNumber}>
-              <TextField label="الرقم" type="tel" inputMode="tel" autoComplete="tel-national" dir="ltr"
-                aria-labelledby="phone-label" value={values.phoneDigits}
+              <TextField label="رقم الجوال" hideLabel type="tel" inputMode="tel" autoComplete="tel-national" dir="ltr"
+                value={values.phoneDigits}
                 onChange={(event) => { update({ phoneDigits: event.target.value }); setPhoneRule(null); }}
                 error={ruleMessage(phoneRule) ?? fieldMessage(problem, 'phoneNumber')} />
             </div>

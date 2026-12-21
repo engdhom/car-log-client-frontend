@@ -23,9 +23,6 @@
 .phoneControls { display: flex; gap: var(--space-2); align-items: flex-start; }
 .dialCode { flex: none; inline-size: 104px; }
 .phoneNumber { flex: 1; min-inline-size: 0; }
-/* The pair shares the visible «رقم الجوال» label above it; each control keeps its own label for screen readers only. */
-.dialCode > div > :first-child,
-.phoneNumber > div > :first-child { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 
 .actions { display: flex; gap: var(--space-3); padding-block-start: var(--space-2); }
