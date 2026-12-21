@@ -2,7 +2,7 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import type { Services } from '../../app/services';
 import { toApiProblem, type ApiProblem } from '../../shared/http/apiProblem';
 import type {
-  AddVehicleInput, AddVehicleResult, Reference, VehicleCard, VehicleDetails, VehicleInput,
+  AddVehicleInput, AddVehicleResult, Reference, SoldCopyDetails, TransferCode, VehicleCard, VehicleDetails, VehicleInput,
 } from './vehicles.types';
 
 interface VehiclesState {
@@ -41,6 +41,11 @@ export const updateVehicle = vehiclesThunk<VehicleDetails, { vehicleId: string; 
   ({ vehicleId, input }, services) => services.vehicles.updateVehicle(vehicleId, input),
 );
 export const deleteVehicle = vehiclesThunk<void, string>('vehicles/deleteVehicle', (vehicleId, services) => services.vehicles.deleteVehicle(vehicleId));
+export const markSold = vehiclesThunk<TransferCode, string>('vehicles/markSold', (vehicleId, services) => services.vehicles.markSold(vehicleId));
+export const newTransferCode = vehiclesThunk<TransferCode, string>('vehicles/newTransferCode', (vehicleId, services) => services.vehicles.newTransferCode(vehicleId));
+export const cancelSale = vehiclesThunk<void, string>('vehicles/cancelSale', (vehicleId, services) => services.vehicles.cancelSale(vehicleId));
+export const loadSoldCopy = vehiclesThunk<SoldCopyDetails, string>('vehicles/loadSoldCopy', (copyId, services) => services.vehicles.getSoldCopy(copyId));
+export const deleteSoldCopy = vehiclesThunk<void, string>('vehicles/deleteSoldCopy', (copyId, services) => services.vehicles.deleteSoldCopy(copyId));
 
 const vehiclesSlice = createSlice({
   name: 'vehicles',
@@ -72,6 +77,15 @@ const vehiclesSlice = createSlice({
         state.cards = null;
       })
       .addCase(deleteVehicle.fulfilled, (state) => {
+        state.cards = null;
+      })
+      .addCase(markSold.fulfilled, (state) => {
+        state.cards = null;
+      })
+      .addCase(cancelSale.fulfilled, (state) => {
+        state.cards = null;
+      })
+      .addCase(deleteSoldCopy.fulfilled, (state) => {
         state.cards = null;
       });
   },

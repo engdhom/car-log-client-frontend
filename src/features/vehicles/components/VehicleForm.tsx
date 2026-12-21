@@ -7,6 +7,8 @@ import {
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { ApiProblem } from '../../../shared/http/apiProblem';
 import { generalNotice, type Notice } from '../../../shared/http/problemNotice';
+import { useFieldErrors } from '../../../shared/forms/useFieldErrors';
+import { useFocusFirstError } from '../../../shared/forms/useFocusFirstError';
 import { useLeaveGuard } from '../../../shared/forms/useLeaveGuard';
 import { selectIsSignedIn } from '../../account';
 import { loadMakes, loadModels } from '../vehiclesSlice';
@@ -25,19 +27,30 @@ import {
 import styles from './VehicleForm.module.css';
 
 
-type FieldName = 'make' | 'model' | 'modelYear' | 'plate' | 'colorOtherName' | 'nickname' | 'vin' | 'odometerKm';
+type FieldName = 'make' | 'model' | 'modelYear' | 'plate' | 'colorOtherName' | 'nickname' | 'vin' | 'odometerKm' | 'fuelGrade';
 type FieldRules = Partial<Record<FieldName, string | null>>;
 
-/** Which message a changed value answers, so the message goes as soon as the user fixes it. */
-const FIELD_OF_VALUE: Partial<Record<keyof VehicleFormValues, FieldName>> = {
-  makeId: 'make', isMakeOther: 'make', makeOtherName: 'make',
-  modelId: 'model', isModelOther: 'model', modelOtherName: 'model',
-  modelYear: 'modelYear', plate: 'plate', colorOtherName: 'colorOtherName',
-  nickname: 'nickname', vin: 'vin', odometerKm: 'odometerKm',
-};
+/**
+ * The values each message is about, so DESIGN_SYSTEM §7.2 can tell which field changed:
+ * e.g. the make message answers the chosen make, «أخرى» and the typed name together.
+ */
+const fieldValuesOf = (values: VehicleFormValues): Record<FieldName, unknown> => ({
+  make: `${values.makeId}|${values.isMakeOther}|${values.makeOtherName}`,
+  model: `${values.modelId}|${values.isModelOther}|${values.modelOtherName}`,
+  modelYear: values.modelYear,
+  plate: values.plate,
+  colorOtherName: `${values.color}|${values.colorOtherName}`,
+  nickname: values.nickname,
+  vin: values.vin,
+  odometerKm: values.odometerKm,
+  fuelGrade: `${values.engineType}|${values.fuelGrade}`,
+});
 
-/** The answer of a save: where to go on success (the page shows its toast first), or the server's problem. */
-export type SaveResult = { goTo: string } | { problem: ApiProblem };
+/**
+ * The answer of a save: where to go on success (the page shows its toast first), the server's problem,
+ * or `stay` when the user stopped in a later step (the transfer code) and nothing was saved.
+ */
+export type SaveResult = { goTo: string } | { problem: ApiProblem } | { stay: true };
 export type SaveVehicle = (input: VehicleInput) => Promise<SaveResult>;
 
 interface VehicleFormProps {
@@ -92,14 +105,21 @@ function checkFields(values: VehicleFormValues): FieldRules {
   };
 }
 
-/** Server answers that are not a field message: a banner above the actions (VEHICLE_SCREENS §2.3). */
-function bannerFor(problem: ApiProblem | null): { notice: Notice; isNotFound?: boolean } | null {
+/**
+ * Server answers that are not a field message: a banner above the actions (VEHICLE_SCREENS §2.3).
+ * A banner about a field goes once that field changes (DESIGN_SYSTEM §7.2).
+ */
+function bannerFor(problem: ApiProblem | null, changedSinceSubmit: (field: FieldName) => boolean): { notice: Notice; isNotFound?: boolean } | null {
   if (!problem || problem.code === 'SessionExpired') return null;
   if (problem.code === 'ValidationFailed') {
-    return problem.fieldErrors.fuelGrade ? { notice: { tone: 'danger', text: ruleMessage('FuelGradeNotAllowed')! } } : null;
+    return problem.fieldErrors.fuelGrade && !changedSinceSubmit('fuelGrade')
+      ? { notice: { tone: 'danger', text: ruleMessage('FuelGradeNotAllowed')! } }
+      : null;
   }
   if (problem.code === 'PlateAlreadyYours' || problem.code === 'PlateRegisteredElsewhere') return null;
-  if (problem.code === 'InvalidReference') return { notice: { tone: 'danger', text: INVALID_VALUE } };
+  if (problem.code === 'InvalidReference') {
+    return changedSinceSubmit('make') || changedSinceSubmit('model') ? null : { notice: { tone: 'danger', text: INVALID_VALUE } };
+  }
   if (problem.code === 'VehicleSold') return { notice: { tone: 'danger', text: VEHICLE_SOLD } };
   if (problem.code === 'VehicleNotFound') return { notice: { tone: 'danger', text: `${VEHICLE_NOT_FOUND}.` }, isNotFound: true };
   return { notice: generalNotice(problem) };
@@ -112,7 +132,6 @@ export function VehicleForm({ initialValues, save, onCancel, requiresChange = fa
   const makes = useAppSelector(selectMakes);
   const [values, setValues] = useState(initialValues);
   const models = useAppSelector(selectModels(values.isMakeOther ? null : values.makeId));
-  const [rules, setRules] = useState<FieldRules>({});
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isAskingOdometer, setIsAskingOdometer] = useState(false);
@@ -132,39 +151,43 @@ export function VehicleForm({ initialValues, save, onCancel, requiresChange = fa
     document.getElementById(ODOMETER_FIELD_ID)?.focus();
   }, [isAskingOdometer]);
 
+  const { containerRef, focusFirstError } = useFocusFirstError();
+  const { ruleOf, changedSinceSubmit, submit, handleBlur } = useFieldErrors(fieldValuesOf(values), () => checkFields(values));
+
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const { leaveDialog, leaveWithoutAsking } = useLeaveGuard(isDirty, isSignedIn);
 
-  function update(change: Partial<VehicleFormValues>) {
-    setValues((current) => ({ ...current, ...change }));
-    const fixedFields = Object.keys(change).map((key) => FIELD_OF_VALUE[key as keyof VehicleFormValues]).filter(Boolean) as FieldName[];
-    setRules((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !fixedFields.includes(field as FieldName))));
-    // A server answer about the plate no longer applies to a new plate.
-    if (change.plate) setProblem((current) => (current?.code === 'PlateAlreadyYours' || current?.code === 'PlateRegisteredElsewhere' ? null : current));
-  }
-  const errorFor = (field: FieldName, serverField: string = field) => ruleMessage(rules[field]) ?? fieldMessage(problem, serverField);
+  const update = (change: Partial<VehicleFormValues>) => setValues((current) => ({ ...current, ...change }));
+  // A server error about a field goes once the field changes, and comes back only from the next submit.
+  const serverError = (field: FieldName, serverField: string = field) =>
+    (changedSinceSubmit(field) ? undefined : fieldMessage(problem, serverField));
+  const errorFor = (field: FieldName, serverField: string = field) => ruleMessage(ruleOf(field)) ?? serverError(field, serverField);
 
-  const plateError = ruleMessage(rules.plate)
-    ?? (problem?.code === 'PlateAlreadyYours' || problem?.code === 'PlateRegisteredElsewhere' ? ruleMessage(problem.code) : fieldMessage(problem, 'plate'));
+  const isPlateTaken = problem?.code === 'PlateAlreadyYours' || problem?.code === 'PlateRegisteredElsewhere';
+  const plateError = ruleMessage(ruleOf('plate'))
+    ?? (isPlateTaken && !changedSinceSubmit('plate') ? ruleMessage(problem.code) : serverError('plate'));
   const makeError = errorFor('make', values.isMakeOther ? 'makeOtherName' : 'makeId');
   const modelError = errorFor('model', values.isMakeOther || values.isModelOther ? 'modelOtherName' : 'modelId');
-  const banner = bannerFor(problem);
+  const banner = bannerFor(problem, changedSinceSubmit);
 
   async function send() {
     setIsSaving(true);
     const result = await save(toInput(values));
     setIsSaving(false);
     // Values stay in the form on failure (FR-8).
-    if ('problem' in result) setProblem(result.problem);
-    else leaveWithoutAsking(result.goTo);
+    if ('problem' in result) {
+      setProblem(result.problem);
+      focusFirstError();
+    } else if ('goTo' in result) leaveWithoutAsking(result.goTo);
   }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const checked = checkFields(values);
-    setRules(checked);
     setProblem(null);
-    if (Object.values(checked).some(Boolean)) return;
+    if (submit()) {
+      focusFirstError();
+      return;
+    }
     if (savedOdometerKm !== null && values.odometerKm !== null && values.odometerKm < savedOdometerKm) {
       setIsAskingOdometer(true);
       return;
@@ -182,7 +205,7 @@ export function VehicleForm({ initialValues, save, onCancel, requiresChange = fa
 
   return (
     <Card padding="lg">
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
+      <form ref={containerRef} className={styles.form} onSubmit={handleSubmit} onBlur={handleBlur} noValidate>
         <h2 className={styles.section}>بيانات المركبة</h2>
         <div className={styles.twoColumns}>
           <div className={styles.stack}>

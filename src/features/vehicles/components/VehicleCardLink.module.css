@@ -31,16 +31,5 @@
 .name { display: flex; align-items: center; gap: var(--space-2); font-size: 17px; line-height: 26px; font-weight: var(--font-weight-extra-bold); }
 .sub { font-size: 13px; color: var(--color-text-secondary); }
 .chevron { flex: none; color: var(--color-text-tertiary); }
-.soldBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--color-status-neutral-background);
-  font-size: 12px;
-  font-weight: var(--font-weight-extra-bold);
-  color: var(--color-status-neutral-text);
-}
 
 .bottom { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }

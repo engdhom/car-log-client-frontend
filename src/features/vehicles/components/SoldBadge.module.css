@@ -1,0 +1,13 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-status-neutral-background);
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: var(--font-weight-extra-bold);
+  color: var(--color-status-neutral-text);
+  white-space: nowrap;
+}

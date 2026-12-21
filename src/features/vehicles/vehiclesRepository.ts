@@ -1,5 +1,5 @@
 import type {
-  AddVehicleInput, AddVehicleResult, Reference, VehicleCard, VehicleDetails, VehicleInput,
+  AddVehicleInput, AddVehicleResult, Reference, SoldCopyDetails, TransferCode, VehicleCard, VehicleDetails, VehicleInput,
 } from './vehicles.types';
 
 export interface VehiclesRepository {
@@ -13,4 +13,11 @@ export interface VehiclesRepository {
   updateVehicle(vehicleId: string, input: VehicleInput): Promise<VehicleDetails>;
   /** Also succeeds when the vehicle was already deleted (FR-12). */
   deleteVehicle(vehicleId: string): Promise<void>;
+  /** FR-14: returns the transfer code, shown once. */
+  markSold(vehicleId: string): Promise<TransferCode>;
+  /** Stops the current code and returns a new one, valid 30 days. */
+  newTransferCode(vehicleId: string): Promise<TransferCode>;
+  cancelSale(vehicleId: string): Promise<void>;
+  getSoldCopy(copyId: string): Promise<SoldCopyDetails>;
+  deleteSoldCopy(copyId: string): Promise<void>;
 }

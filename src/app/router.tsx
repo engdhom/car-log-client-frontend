@@ -4,7 +4,7 @@ import {
   RegisterPage, RequireSignedIn, RequireSignedOut, ResetPasswordCodePage, ResetPasswordPage, TopBar,
 } from '../features/account';
 import { LegalDocumentPage } from '../features/legal';
-import { AddVehiclePage, EditVehiclePage, VehicleDetailsPage, VehiclesPage } from '../features/vehicles';
+import { AddVehiclePage, EditVehiclePage, SoldCopyPage, VehicleDetailsPage, VehiclesPage } from '../features/vehicles';
 
 export const router = createBrowserRouter([
   { index: true, element: <HomeRedirect /> },
@@ -37,6 +37,7 @@ export const router = createBrowserRouter([
       children: [
         { index: true, element: <VehiclesPage /> },
         { path: 'new', element: <AddVehiclePage /> },
+        { path: 'sold-copies/:copyId', element: <SoldCopyPage /> },
         { path: ':vehicleId', element: <VehicleDetailsPage /> },
         { path: ':vehicleId/edit', element: <EditVehiclePage /> },
       ],

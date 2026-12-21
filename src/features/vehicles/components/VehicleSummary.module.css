@@ -1,0 +1,19 @@
+.hero { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.odometer { display: flex; flex-direction: column; align-items: flex-end; }
+.odometerLabel { font-size: 13px; color: var(--color-text-secondary); }
+.odometerValue { font-size: 30px; line-height: 40px; font-weight: var(--font-weight-extra-bold); font-variant-numeric: tabular-nums; }
+.odometerEmpty { font-size: 16px; color: var(--color-text-tertiary); }
+
+.rows { margin: 0; }
+.row { display: flex; align-items: center; min-block-size: 52px; border-block-end: 1px solid var(--color-border-default); }
+.row:last-child { border-block-end: 0; }
+.row dt { flex: none; inline-size: 170px; color: var(--color-text-secondary); }
+.row dd { margin: 0; font-weight: var(--font-weight-bold); }
+.row dd.empty { color: var(--color-text-tertiary); font-weight: var(--font-weight-regular); }
+.vin { font-family: var(--font-family-mono); }
+
+/* Sold: the cards read as view-only (VEHICLE_SCREENS §2.7). */
+.viewOnly { background: var(--color-background-surface-subtle); }
+.viewOnly .row dd:not(.empty), .viewOnly .odometerValue { color: var(--color-text-secondary); }
+
+@media (max-width: 599px) { .row dt { inline-size: 120px; } }

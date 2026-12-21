@@ -1,0 +1,47 @@
+.dialogBody { display: flex; flex-direction: column; gap: var(--space-4); }
+.text { margin: 0; }
+
+.codeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 12px;
+  background: var(--color-background-surface-subtle);
+}
+.code {
+  font-size: 30px;
+  line-height: 38px;
+  font-weight: var(--font-weight-extra-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 4px;
+}
+.copied, .copied:hover { color: var(--color-status-success-text); }
+
+.hint { margin: 0; font-size: var(--font-size-caption); line-height: var(--line-height-caption); color: var(--color-text-secondary); }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-background-surface);
+}
+.cardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.cardTitle { margin: 0; font-size: 16px; font-weight: var(--font-weight-extra-bold); }
+.cardSub { margin: var(--space-0-5) 0 0; font-size: 13px; color: var(--color-text-secondary); }
+.masked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 12px;
+  background: var(--color-background-surface-subtle);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.dots { font-size: 20px; letter-spacing: 4px; color: var(--color-text-tertiary); }

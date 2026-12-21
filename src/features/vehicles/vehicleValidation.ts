@@ -33,8 +33,9 @@ export const cleanVin = (text: string) => toWesternDigits(text).trim().toUpperCa
 export function vinRule(text: string): string | null {
   const vin = cleanVin(text);
   if (!vin) return null;
-  if (/[IOQ]/.test(vin)) return 'VinForbiddenLetters';
-  return /^[A-Z0-9]{17}$/.test(vin) ? null : 'VinLength';
+  // Same order as the server: the length first, then any character outside A-Z and 0-9 without I, O and Q.
+  if (vin.length !== 17) return 'VinLength';
+  return /^[A-HJ-NPR-Z0-9]+$/.test(vin) ? null : 'VinForbiddenLetters';
 }
 
 export const odometerRule = (kilometres: number | null) =>

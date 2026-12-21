@@ -35,20 +35,42 @@
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
-.hero { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
-.odometer { display: flex; flex-direction: column; align-items: flex-end; }
-.odometerLabel { font-size: 13px; color: var(--color-text-secondary); }
-.odometerValue { font-size: 30px; line-height: 40px; font-weight: var(--font-weight-extra-bold); font-variant-numeric: tabular-nums; }
-.odometerEmpty { font-size: 16px; color: var(--color-text-tertiary); }
-
-.rows { margin: 0; }
-.row { display: flex; align-items: center; min-block-size: 52px; border-block-end: 1px solid var(--color-border-default); }
-.row:last-child { border-block-end: 0; }
-.row dt { flex: none; inline-size: 170px; color: var(--color-text-secondary); }
-.row dd { margin: 0; font-weight: var(--font-weight-bold); }
-.row dd.empty { color: var(--color-text-tertiary); font-weight: var(--font-weight-regular); }
-.vin { font-family: var(--font-family-mono); }
-
 .added { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-caption); color: var(--color-text-tertiary); }
 
-@media (max-width: 599px) { .row dt { inline-size: 120px; } }
+
+.titleLine { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+
+/* Sold notice under the header (VEHICLE_SCREENS §2.7). */
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-background-surface-subtle);
+}
+.noticeIcon { flex: none; color: var(--color-text-secondary); }
+.noticeText { display: flex; flex: 1; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.noticeText b { font-weight: var(--font-weight-extra-bold); }
+.noticeText span { font-size: 13px; color: var(--color-text-secondary); }
+
+/* A banner with a close ×, shown once (the expired sale). */
+.dismissible { position: relative; }
+.dismissible > :first-child { padding-inline-end: var(--space-10); }
+.closeButton {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.closeButton:hover { background: rgba(0, 0, 0, 0.06); }
+.closeButton:focus-visible { outline: var(--focus-ring-width) solid var(--color-border-focus); outline-offset: 1px; }

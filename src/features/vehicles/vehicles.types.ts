@@ -44,6 +44,24 @@ export interface VehicleDetails extends VehicleIdentity {
   fuelGrade: FuelGrade | null;
   /** Start of this user's ownership. */
   addedAt: string;
+  /** While sold and waiting for the buyer. The code itself is never returned again (D-76). */
+  transferCodeExpiresAt: string | null;
+  /** True only on the first read after a sale expired with nobody taking the vehicle. */
+  transferCodeExpiredNotice: boolean;
+}
+
+/** The seller's read-only copy, as the vehicle was on the day a new owner took it (FR-14). */
+export interface SoldCopyDetails extends Omit<VehicleIdentity, 'status'> {
+  vin: string | null;
+  odometerKm: number | null;
+  engineType: EngineType | null;
+  fuelGrade: FuelGrade | null;
+}
+
+/** Shown once, right after mark-sold or a new code (D-76). */
+export interface TransferCode {
+  transferCode: string;
+  transferCodeExpiresAt: string;
 }
 
 export interface VehicleInput {

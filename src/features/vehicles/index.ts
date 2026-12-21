@@ -5,3 +5,4 @@ export { VehiclesPage } from './pages/VehiclesPage';
 export { AddVehiclePage } from './pages/AddVehiclePage';
 export { VehicleDetailsPage } from './pages/VehicleDetailsPage';
 export { EditVehiclePage } from './pages/EditVehiclePage';
+export { SoldCopyPage } from './pages/SoldCopyPage';
