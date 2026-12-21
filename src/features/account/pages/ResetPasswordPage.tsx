@@ -4,7 +4,7 @@ import { KeyRound } from 'lucide-react';
 import { Banner, Button, Icon, TextField } from '@carlog/ui-package';
 import { useAppDispatch } from '../../../app/hooks';
 import { requestPasswordReset } from '../accountSlice';
-import { GENERAL_ERROR, fieldMessage, ruleMessage } from '../accountMessages';
+import { fieldMessage, generalNotice, ruleMessage, type Notice } from '../accountMessages';
 import { cleanEmail, emailRule } from '../accountValidation';
 import type { SignInPageState } from '../components/RouteGuards';
 import styles from '../components/authForm.module.css';
@@ -18,14 +18,14 @@ export function ResetPasswordPage() {
 
   const [email, setEmail] = useState(arrival.email ?? '');
   const [emailError, setEmailError] = useState<string>();
-  const [hasFailed, setHasFailed] = useState(false);
+  const [failure, setFailure] = useState<Notice | null>(null);
   const [isSending, setIsSending] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const rule = emailRule(email);
     setEmailError(ruleMessage(rule));
-    setHasFailed(false);
+    setFailure(null);
     if (rule) return;
 
     setIsSending(true);
@@ -39,7 +39,7 @@ export function ResetPasswordPage() {
     }
     const message = fieldMessage(action.payload ?? null, 'email');
     if (message) setEmailError(message);
-    else setHasFailed(true);
+    else setFailure(generalNotice(action.payload));
   }
 
   const signInState: SignInPageState = { email: cleanEmail(email) || undefined };
@@ -53,7 +53,7 @@ export function ResetPasswordPage() {
       <TextField label="البريد الإلكتروني" type="email" dir="ltr" placeholder="name@example.com" value={email}
         onChange={(event) => setEmail(event.target.value)} autoComplete="email" error={emailError} />
 
-      {hasFailed && <Banner status="danger">{GENERAL_ERROR}</Banner>}
+      {failure && <Banner status={failure.tone}>{failure.text}</Banner>}
       <Button type="submit" size="lg" fullWidth loading={isSending}>
         {isSending ? 'جارٍ الإرسال' : 'إرسال الرمز'}
       </Button>

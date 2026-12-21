@@ -6,8 +6,8 @@ import { numberExtra, type ApiProblem } from '../../../shared/http/apiProblem';
 import type { CodeDeliveryStatus } from '../account.types';
 import { signIn } from '../accountSlice';
 import {
-  EMAIL_ALREADY_CONFIRMED, EMAIL_CONFIRMED, GENERAL_ERROR, INVALID_CREDENTIALS, PASSWORD_CHANGED, SESSION_ENDED,
-  fieldMessage, ruleMessage, signInLockedMessage,
+  EMAIL_ALREADY_CONFIRMED, EMAIL_CONFIRMED, INVALID_CREDENTIALS, PASSWORD_CHANGED, SESSION_ENDED,
+  fieldMessage, ruleMessage, signInLockedMessage, generalNotice, keepsPasswords, type Notice,
 } from '../accountMessages';
 import { cleanEmail, emailRule, signInPasswordRule } from '../accountValidation';
 import { ACCOUNT_HOME, type SignInPageState } from '../components/RouteGuards';
@@ -21,10 +21,10 @@ const NOTICES: Record<NonNullable<SignInPageState['notice']>, { tone: BannerStat
   sessionEnded: { tone: 'info', text: SESSION_ENDED },
 };
 
-function failureText(problem: ApiProblem) {
-  if (problem.code === 'InvalidCredentials') return INVALID_CREDENTIALS;
-  if (problem.code === 'SignInLocked') return signInLockedMessage(numberExtra(problem, 'retryAfterMinutes'));
-  return GENERAL_ERROR;
+function failureNotice(problem: ApiProblem): Notice {
+  if (problem.code === 'InvalidCredentials') return { tone: 'danger', text: INVALID_CREDENTIALS };
+  if (problem.code === 'SignInLocked') return { tone: 'danger', text: signInLockedMessage(numberExtra(problem, 'retryAfterMinutes')) };
+  return generalNotice(problem);
 }
 
 /** FR-3: sign in · ACCOUNT_SCREENS §2.3 */
@@ -70,10 +70,12 @@ export function LoginPage() {
       return;
     }
     setProblem(failure);
-    setPassword(''); // The email is kept after a failed attempt; the password is cleared.
+    // The email is kept after a failed attempt; the password is cleared, except after the general request limit.
+    if (!keepsPasswords(failure)) setPassword('');
   }
 
   const notice = arrival.notice && !problem ? NOTICES[arrival.notice] : null;
+  const failure = problem && problem.code !== 'ValidationFailed' ? failureNotice(problem) : null;
   const resetState: ResetPasswordPageState = { email: cleanEmail(email) || undefined };
 
   return (
@@ -89,7 +91,7 @@ export function LoginPage() {
         autoComplete="current-password" error={ruleMessage(passwordError) ?? fieldMessage(problem, 'password')} />
       <Link className={`link ${styles.startLink}`} to="/reset-password" state={resetState}>نسيت كلمة المرور؟</Link>
 
-      {problem && problem.code !== 'ValidationFailed' && <Banner status="danger">{failureText(problem)}</Banner>}
+      {failure && <Banner status={failure.tone}>{failure.text}</Banner>}
 
       <Button type="submit" size="lg" fullWidth loading={isSending}>
         {isSending ? 'جارٍ تسجيل الدخول' : 'تسجيل الدخول'}

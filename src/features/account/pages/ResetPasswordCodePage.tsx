@@ -5,7 +5,7 @@ import { useAppDispatch } from '../../../app/hooks';
 import type { ApiProblem } from '../../../shared/http/apiProblem';
 import { confirmPasswordReset, resendPasswordReset } from '../accountSlice';
 import {
-  CODE_ATTEMPTS_EXCEEDED, CODE_EXPIRED, GENERAL_ERROR, PASSWORD_HINT, RESET_CODE_SENT,
+  CODE_ATTEMPTS_EXCEEDED, CODE_EXPIRED, PASSWORD_HINT, RESET_CODE_SENT, generalNotice,
   codeIncorrectMessage, fieldMessage, ruleMessage,
 } from '../accountMessages';
 import { cleanCode, codeRule, confirmPasswordRule, newPasswordRule } from '../accountValidation';
@@ -63,7 +63,7 @@ export function ResetPasswordCodePage() {
     const failure = action.payload!;
     setProblem(failure);
     // Wrong code keeps the password fields; a lost connection clears them (FR-7).
-    if (!['CodeIncorrect', 'CodeAttemptsExceeded', 'CodeExpired', 'ValidationFailed'].includes(failure.code)) {
+    if (!['CodeIncorrect', 'CodeAttemptsExceeded', 'CodeExpired', 'ValidationFailed', 'TooManyRequests'].includes(failure.code)) {
       setNewPassword('');
       setConfirmNewPassword('');
     }
@@ -106,7 +106,7 @@ export function ResetPasswordCodePage() {
         error={ruleMessage(rules.confirmNewPassword) ?? fieldMessage(problem, 'confirmNewPassword')} />
 
       {bannerError && <Banner status="danger">{bannerError}</Banner>}
-      {showGeneralError && <Banner status="danger">{GENERAL_ERROR}</Banner>}
+      {showGeneralError && <Banner status={generalNotice(problem).tone}>{generalNotice(problem).text}</Banner>}
       <Button type="submit" size="lg" fullWidth loading={isSending}>
         {isSending ? 'جارٍ التعيين' : 'تعيين كلمة المرور'}
       </Button>

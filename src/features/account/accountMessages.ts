@@ -4,6 +4,22 @@ import { numberExtra } from '../../shared/http/apiProblem';
 import { attemptsText, minutesText, secondsText } from '../../shared/utils/arabicCount';
 
 export const GENERAL_ERROR = 'حدث خطأ، حاول مرة أخرى';
+export const TOO_MANY_REQUESTS = 'طلبات كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى';
+
+export interface Notice {
+  tone: 'warning' | 'danger';
+  text: string;
+}
+
+/**
+ * The banner shown where the general error goes (ACCOUNT_SCREENS §1.3): the server's general request limit
+ * (TooManyRequests) is a warning with its own text; anything else is the general error.
+ */
+export const generalNotice = (problem: ApiProblem | null | undefined): Notice =>
+  (problem?.code === 'TooManyRequests' ? { tone: 'warning', text: TOO_MANY_REQUESTS } : { tone: 'danger', text: GENERAL_ERROR });
+
+/** Fields keep every value, passwords included, after the general request limit. */
+export const keepsPasswords = (problem: ApiProblem | null | undefined) => problem?.code === 'TooManyRequests';
 export const PASSWORD_HINT = 'من 8 إلى 128 حرفًا، فيها حرف ورقم';
 
 const RULE_MESSAGES: Record<string, string> = {

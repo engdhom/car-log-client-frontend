@@ -12,7 +12,8 @@ import type { Gender, Profile } from '../account.types';
 import { selectIsSignedIn, selectProfile } from '../accountSelectors';
 import { loadProfile, updateProfile } from '../accountSlice';
 import {
-  CITY_NOT_IN_REGION, DETAILS_SAVED, GENERAL_ERROR, INVALID_VALUE, REGION_NOT_IN_COUNTRY, fieldMessage, ruleMessage,
+  CITY_NOT_IN_REGION, DETAILS_SAVED, GENERAL_ERROR, INVALID_VALUE, REGION_NOT_IN_COUNTRY, fieldMessage, generalNotice, ruleMessage,
+  type Notice,
 } from '../accountMessages';
 import { cleanFullName, fullNameRule } from '../accountValidation';
 import { SAUDI_DIAL_CODE, phoneCountryFor, toE164 } from '../phoneNumber';
@@ -56,11 +57,14 @@ const sameValues = (first: FormValues, second: FormValues) =>
 const LEFT_TO_RIGHT_ISOLATE = '\u2066';
 const POP_DIRECTIONAL_ISOLATE = '\u2069';
 
-/** Each option shows the country with its code, since some codes are shared (FR-6); countries without a code are left out. */
+/**
+ * Each option shows the country with its code, since some codes are shared (FR-6); countries without a code are left out.
+ * The code comes first so the 104-wide field still shows it when a long country name is cut off.
+ */
 const phoneCountryOptions = (countries: Country[]): DropdownOption[] =>
   countries
     .filter((country) => country.callingCode !== null)
-    .map((country, index) => ({ value: country.id, label: `${country.nameAr} ${LEFT_TO_RIGHT_ISOLATE}${country.callingCode}${POP_DIRECTIONAL_ISOLATE}`, dividerBefore: index === 1 }));
+    .map((country, index) => ({ value: country.id, label: `${LEFT_TO_RIGHT_ISOLATE}${country.callingCode}${POP_DIRECTIONAL_ISOLATE} ${country.nameAr}`, dividerBefore: index === 1 }));
 
 const toOptions = (places: Array<{ id: string; nameAr: string }> | null | undefined): DropdownOption[] =>
   (places ?? []).map((place) => ({ value: place.id, label: place.nameAr }));
@@ -148,8 +152,10 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
     setProblem(action.payload ?? null);
   }
 
-  const bannerText = locationError(problem)
-    ?? (problem && !['ValidationFailed', 'SessionExpired'].includes(problem.code) ? GENERAL_ERROR : null);
+  const locationText = locationError(problem);
+  const banner: Notice | null = locationText
+    ? { tone: 'danger', text: locationText }
+    : problem && !['ValidationFailed', 'SessionExpired'].includes(problem.code) ? generalNotice(problem) : null;
 
   return (
     <Card padding="lg">
@@ -230,7 +236,7 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
         />
       </div>
 
-      {bannerText && <Banner status="danger">{bannerText}</Banner>}
+      {banner && <Banner status={banner.tone}>{banner.text}</Banner>}
 
       <div className={styles.actions}>
         <Button type="submit" className={styles.action} loading={isSaving} disabled={!isDirty}>

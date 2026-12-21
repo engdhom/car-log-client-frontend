@@ -4,7 +4,7 @@ import { Banner, Button, Checkbox, PasswordField, TextField } from '@carlog/ui-p
 import { useAppDispatch } from '../../../app/hooks';
 import type { ApiProblem } from '../../../shared/http/apiProblem';
 import { register } from '../accountSlice';
-import { GENERAL_ERROR, PASSWORD_HINT, fieldMessage, ruleMessage } from '../accountMessages';
+import { PASSWORD_HINT, fieldMessage, generalNotice, keepsPasswords, ruleMessage } from '../accountMessages';
 import {
   cleanEmail, cleanFullName, confirmPasswordRule, emailRule, fullNameRule, newPasswordRule,
 } from '../accountValidation';
@@ -66,7 +66,7 @@ export function RegisterPage() {
     }
     const failure = action.payload ?? null;
     setProblem(failure);
-    if (failure?.code !== 'ValidationFailed' && failure?.code !== 'EmailAlreadyRegistered') {
+    if (failure?.code !== 'ValidationFailed' && failure?.code !== 'EmailAlreadyRegistered' && !keepsPasswords(failure)) {
       // Connection lost or unexpected error: keep the values except the two passwords.
       setPassword('');
       setConfirmPassword('');
@@ -109,7 +109,7 @@ export function RegisterPage() {
         </Banner>
       )}
       {problem && !['ValidationFailed', 'EmailAlreadyRegistered'].includes(problem.code) && (
-        <Banner status="danger">{GENERAL_ERROR}</Banner>
+        <Banner status={generalNotice(problem).tone}>{generalNotice(problem).text}</Banner>
       )}
 
       <Button type="submit" size="lg" fullWidth loading={isSending}>

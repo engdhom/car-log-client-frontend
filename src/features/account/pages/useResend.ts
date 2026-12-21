@@ -2,19 +2,14 @@ import { useState } from 'react';
 import { numberExtra, type ApiProblem } from '../../../shared/http/apiProblem';
 import type { CodeDelivery } from '../account.types';
 import {
-  CODE_SEND_FAILED, GENERAL_ERROR, hourlyLimitMessage, resendCooldownMessage,
+  CODE_SEND_FAILED, generalNotice, hourlyLimitMessage, resendCooldownMessage, type Notice,
 } from '../accountMessages';
-
-export interface ResendNotice {
-  tone: 'warning' | 'danger';
-  text: string;
-}
 
 type ResendOutcome = { ok: true; delivery: CodeDelivery } | { ok: false; problem: ApiProblem };
 
 /** Shared handling of "Resend" for email confirmation and password reset (FR-2, FR-7). */
 export function useResend(initialSeconds: number, send: () => Promise<ResendOutcome>, onAlreadyConfirmed?: () => void) {
-  const [notice, setNotice] = useState<ResendNotice | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   // Seconds until "Resend" is available, always as the server last said (the OtpInput countdown follows it).
   const [resendSeconds, setResendSeconds] = useState(initialSeconds);
 
@@ -45,7 +40,7 @@ export function useResend(initialSeconds: number, send: () => Promise<ResendOutc
         onAlreadyConfirmed?.();
         return 0;
       default:
-        setNotice({ tone: 'danger', text: GENERAL_ERROR });
+        setNotice(generalNotice(problem));
         return 0;
     }
   }

@@ -5,7 +5,7 @@ import { Banner, Button, Icon, OtpInput } from '@carlog/ui-package';
 import { useAppDispatch } from '../../../app/hooks';
 import { confirmEmail, resendEmailConfirmation } from '../accountSlice';
 import {
-  CODE_ATTEMPTS_EXCEEDED, CODE_EXPIRED, CODE_SEND_FAILED, CONFIRM_FIRST, GENERAL_ERROR,
+  CODE_ATTEMPTS_EXCEEDED, CODE_EXPIRED, CODE_SEND_FAILED, CONFIRM_FIRST, generalNotice, type Notice,
   codeIncorrectMessage, confirmFirstHourlyLimit, fieldMessage, hourlyLimitMessage, minutesFromSeconds, ruleMessage,
 } from '../accountMessages';
 import { cleanCode, codeRule } from '../accountValidation';
@@ -33,7 +33,7 @@ export function ConfirmEmailPage() {
 
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string>();
-  const [submitError, setSubmitError] = useState<string>();
+  const [submitError, setSubmitError] = useState<Notice>();
   const [isSending, setIsSending] = useState(false);
   const [showArrivalBanner, setShowArrivalBanner] = useState(true);
 
@@ -71,10 +71,10 @@ export function ConfirmEmailPage() {
     switch (problem.code) {
       case 'CodeIncorrect': setCodeError(codeIncorrectMessage(problem)); break;
       case 'ValidationFailed': setCodeError(fieldMessage(problem, 'code') ?? ruleMessage('CodeFormat')); break;
-      case 'CodeAttemptsExceeded': setSubmitError(CODE_ATTEMPTS_EXCEEDED); break;
-      case 'CodeExpired': setSubmitError(CODE_EXPIRED); break;
+      case 'CodeAttemptsExceeded': setSubmitError({ tone: 'danger', text: CODE_ATTEMPTS_EXCEEDED }); break;
+      case 'CodeExpired': setSubmitError({ tone: 'danger', text: CODE_EXPIRED }); break;
       case 'EmailAlreadyConfirmed': goToSignIn('emailAlreadyConfirmed'); break;
-      default: setSubmitError(GENERAL_ERROR);
+      default: setSubmitError(generalNotice(problem));
     }
   }
 
@@ -103,7 +103,7 @@ export function ConfirmEmailPage() {
       />
       <p className={styles.hint}>صلاحية الرمز 10 دقائق</p>
 
-      {submitError && <Banner status="danger">{submitError}</Banner>}
+      {submitError && <Banner status={submitError.tone}>{submitError.text}</Banner>}
       <Button type="submit" size="lg" fullWidth loading={isSending}>
         {isSending ? 'جارٍ التأكيد' : 'تأكيد'}
       </Button>
