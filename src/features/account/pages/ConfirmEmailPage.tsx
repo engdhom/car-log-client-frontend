@@ -13,6 +13,7 @@ import type { SignInPageState } from '../components/RouteGuards';
 import styles from '../components/authForm.module.css';
 import type { ConfirmEmailPageState, RegisterPageState } from './flowState';
 import { useResend } from './useResend';
+import { useFieldErrors } from '../../../shared/forms/useFieldErrors';
 import { useFocusFirstError } from '../../../shared/forms/useFocusFirstError';
 
 /** The banner under the lead explains why the user is here (ACCOUNT_SCREENS §2.2). */
@@ -26,6 +27,8 @@ function arrivalBanner(state: ConfirmEmailPageState) {
   return null;
 }
 
+const checkCode = (values: { code: string }) => ({ code: codeRule(values.code) });
+
 /** FR-2: confirm email · ACCOUNT_SCREENS §2.2 */
 export function ConfirmEmailPage() {
   const dispatch = useAppDispatch();
@@ -33,7 +36,9 @@ export function ConfirmEmailPage() {
   const flow = useLocation().state as ConfirmEmailPageState | null;
 
   const [code, setCode] = useState('');
-  const [codeError, setCodeError] = useState<string>();
+  // The server's answer about the code; it goes once the code changes (DESIGN_SYSTEM §7.2).
+  const [serverCodeError, setServerCodeError] = useState<string>();
+  const { ruleOf, submit, handleBlur } = useFieldErrors({ code }, checkCode);
   // Sending disables the code boxes, so focus falls to body; it goes back to the code after an error (BUG-WEB-03).
   const { containerRef, focusFirstError } = useFocusFirstError();
   const [submitError, setSubmitError] = useState<Notice>();
@@ -59,9 +64,8 @@ export function ConfirmEmailPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setSubmitError(undefined);
-    const rule = codeRule(code);
-    setCodeError(ruleMessage(rule));
-    if (rule) {
+    setServerCodeError(undefined);
+    if (submit()) {
       focusFirstError();
       return;
     }
@@ -76,8 +80,8 @@ export function ConfirmEmailPage() {
     const problem = action.payload!;
     focusFirstError();
     switch (problem.code) {
-      case 'CodeIncorrect': setCodeError(codeIncorrectMessage(problem)); break;
-      case 'ValidationFailed': setCodeError(fieldMessage(problem, 'code') ?? ruleMessage('CodeFormat')); break;
+      case 'CodeIncorrect': setServerCodeError(codeIncorrectMessage(problem)); break;
+      case 'ValidationFailed': setServerCodeError(fieldMessage(problem, 'code') ?? ruleMessage('CodeFormat')); break;
       case 'CodeAttemptsExceeded': setSubmitError({ tone: 'danger', text: CODE_ATTEMPTS_EXCEEDED }); break;
       case 'CodeExpired': setSubmitError({ tone: 'danger', text: CODE_EXPIRED }); break;
       case 'EmailAlreadyConfirmed': goToSignIn('emailAlreadyConfirmed'); break;
@@ -88,7 +92,7 @@ export function ConfirmEmailPage() {
   const changeEmailState: RegisterPageState = { fullName: flow.fullName, email: flow.email };
 
   return (
-    <form ref={containerRef} className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form ref={containerRef} className={styles.form} onSubmit={handleSubmit} onBlur={handleBlur} noValidate>
       <span className={styles.iconBadge}><Icon icon={Mail} size="lg" /></span>
       <h1 className={styles.title}>أكّد بريدك الإلكتروني</h1>
       <p className={styles.lead}>
@@ -101,8 +105,8 @@ export function ConfirmEmailPage() {
       <OtpInput
         label="رمز التحقق"
         value={code}
-        onChange={(value) => { setCode(value); setCodeError(undefined); }}
-        error={codeError}
+        onChange={(value) => { setCode(value); setServerCodeError(undefined); }}
+        error={ruleMessage(ruleOf('code')) ?? serverCodeError}
         disabled={isSending}
         resendAvailableInSeconds={resendSeconds}
         onResend={resend}

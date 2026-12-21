@@ -9,6 +9,8 @@ import {
   codeIncorrectMessage, fieldMessage, ruleMessage,
 } from '../accountMessages';
 import { cleanCode, codeRule, confirmPasswordRule, newPasswordRule } from '../accountValidation';
+import { useFieldErrors } from '../../../shared/forms/useFieldErrors';
+import { useFocusFirstError } from '../../../shared/forms/useFocusFirstError';
 import type { SignInPageState } from '../components/RouteGuards';
 import styles from '../components/authForm.module.css';
 import type { ResetPasswordPageState } from './flowState';
@@ -26,9 +28,6 @@ export function ResetPasswordCodePage() {
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
-  const [rules, setRules] = useState<{ code: string | null; newPassword: string | null; confirmNewPassword: string | null }>(
-    { code: null, newPassword: null, confirmNewPassword: null },
-  );
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const [isSending, setIsSending] = useState(false);
 
@@ -39,18 +38,25 @@ export function ResetPasswordCodePage() {
       : { ok: false, problem: action.payload! };
   });
 
+  const { containerRef, focusFirstError } = useFocusFirstError();
+  const { ruleOf, changedSinceSubmit, submit, handleBlur } = useFieldErrors(
+    { code, newPassword, confirmNewPassword },
+    (values) => ({
+      code: codeRule(values.code),
+      newPassword: newPasswordRule(values.newPassword, email),
+      confirmNewPassword: confirmPasswordRule(values.newPassword, values.confirmNewPassword),
+    }),
+  );
+
   if (!email) return <Navigate to="/reset-password" replace />;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const checked = {
-      code: codeRule(code),
-      newPassword: newPasswordRule(newPassword, email),
-      confirmNewPassword: confirmPasswordRule(newPassword, confirmNewPassword),
-    };
-    setRules(checked);
     setProblem(null);
-    if (Object.values(checked).some(Boolean)) return;
+    if (submit()) {
+      focusFirstError();
+      return;
+    }
 
     setIsSending(true);
     const action = await dispatch(confirmPasswordReset({ email, code: cleanCode(code), newPassword, confirmNewPassword }));
@@ -62,6 +68,7 @@ export function ResetPasswordCodePage() {
     }
     const failure = action.payload!;
     setProblem(failure);
+    focusFirstError();
     // Wrong code keeps the password fields; a lost connection clears them (FR-7).
     if (!['CodeIncorrect', 'CodeAttemptsExceeded', 'CodeExpired', 'ValidationFailed', 'TooManyRequests'].includes(failure.code)) {
       setNewPassword('');
@@ -69,8 +76,11 @@ export function ResetPasswordCodePage() {
     }
   }
 
-  const codeError = ruleMessage(rules.code)
-    ?? (problem?.code === 'CodeIncorrect' ? codeIncorrectMessage(problem) : fieldMessage(problem, 'code'));
+  // A server error about a field goes once the field changes (DESIGN_SYSTEM §7.2).
+  const serverError = (field: 'code' | 'newPassword' | 'confirmNewPassword') =>
+    (changedSinceSubmit(field) ? undefined : fieldMessage(problem, field));
+  const codeError = ruleMessage(ruleOf('code'))
+    ?? (changedSinceSubmit('code') ? undefined : problem?.code === 'CodeIncorrect' ? codeIncorrectMessage(problem) : serverError('code'));
   const bannerError = problem && {
     CodeAttemptsExceeded: CODE_ATTEMPTS_EXCEEDED,
     CodeExpired: CODE_EXPIRED,
@@ -79,7 +89,7 @@ export function ResetPasswordCodePage() {
   const changeEmailState: ResetPasswordPageState = { email };
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form ref={containerRef} className={styles.form} onSubmit={handleSubmit} onBlur={handleBlur} noValidate>
       <h1 className={styles.title}>تعيين كلمة مرور جديدة</h1>
       <Banner status="info">{RESET_CODE_SENT}</Banner>
       <p className={styles.lead}>
@@ -91,7 +101,7 @@ export function ResetPasswordCodePage() {
       <OtpInput
         label="رمز التحقق"
         value={code}
-        onChange={(value) => { setCode(value); setRules((current) => ({ ...current, code: null })); }}
+        onChange={setCode}
         error={codeError}
         disabled={isSending}
         resendAvailableInSeconds={resendSeconds}
@@ -100,10 +110,10 @@ export function ResetPasswordCodePage() {
       />
       <PasswordField label="كلمة المرور الجديدة" value={newPassword} onChange={(event) => setNewPassword(event.target.value)}
         autoComplete="new-password" help={PASSWORD_HINT}
-        error={ruleMessage(rules.newPassword) ?? fieldMessage(problem, 'newPassword')} />
+        error={ruleMessage(ruleOf('newPassword')) ?? serverError('newPassword')} />
       <PasswordField label="تأكيد كلمة المرور الجديدة" value={confirmNewPassword}
         onChange={(event) => setConfirmNewPassword(event.target.value)} autoComplete="new-password"
-        error={ruleMessage(rules.confirmNewPassword) ?? fieldMessage(problem, 'confirmNewPassword')} />
+        error={ruleMessage(ruleOf('confirmNewPassword')) ?? serverError('confirmNewPassword')} />
 
       {bannerError && <Banner status="danger">{bannerError}</Banner>}
       {showGeneralError && <Banner status={generalNotice(problem).tone}>{generalNotice(problem).text}</Banner>}

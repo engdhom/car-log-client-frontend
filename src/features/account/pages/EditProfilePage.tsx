@@ -19,6 +19,7 @@ import {
 import { cleanFullName, fullNameRule } from '../accountValidation';
 import { SAUDI_DIAL_CODE, phoneCountryFor, splitTypedCode, toE164 } from '../phoneNumber';
 import styles from './EditProfilePage.module.css';
+import { useFieldErrors } from '../../../shared/forms/useFieldErrors';
 import { useFocusFirstError } from '../../../shared/forms/useFocusFirstError';
 
 interface FormValues {
@@ -93,8 +94,6 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
   const isSignedIn = useAppSelector(selectIsSignedIn);
   const initial = useMemo(() => valuesFrom(profile, countries), [profile, countries]);
   const [values, setValues] = useState(initial);
-  const [nameRule, setNameRule] = useState<string | null>(null);
-  const [phoneRule, setPhoneRule] = useState<string | null>(null);
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const { containerRef, focusFirstError } = useFocusFirstError();
@@ -132,18 +131,26 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
     if (resolved && resolved !== values) setValues(resolved);
   }
 
+  /** The number to save (null when empty), or the rule it breaks. */
+  function resolvePhone(current: FormValues): { phoneNumber: string | null; rule: string | null } {
+    if (!current.phoneDigits.trim()) return { phoneNumber: null, rule: null };
+    const resolved = withTypedCode(current);
+    const callingCode = countries.find((country) => country.id === resolved?.phoneCountryId)?.callingCode ?? SAUDI_DIAL_CODE;
+    const phoneNumber = resolved ? toE164(callingCode, resolved.phoneDigits) : null;
+    return phoneNumber ? { phoneNumber, rule: null } : { phoneNumber: null, rule: 'PhoneNumberInvalid' };
+  }
+
+  const { ruleOf, changedSinceSubmit, submit, handleBlur } = useFieldErrors(values, (current) => ({
+    fullName: fullNameRule(current.fullName),
+    phoneDigits: resolvePhone(current).rule,
+  }));
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const checkedName = fullNameRule(values.fullName);
-    const resolved = withTypedCode(values);
-    if (resolved && resolved !== values) setValues(resolved);
-    const resolvedCode = countries.find((country) => country.id === resolved?.phoneCountryId)?.callingCode ?? SAUDI_DIAL_CODE;
-    const phoneNumber = resolved && resolved.phoneDigits.trim() ? toE164(resolvedCode, resolved.phoneDigits) : null;
-    const checkedPhone = values.phoneDigits.trim() && !phoneNumber ? 'PhoneNumberInvalid' : null;
-    setNameRule(checkedName);
-    setPhoneRule(checkedPhone);
+    applyTypedCode();
+    const { phoneNumber } = resolvePhone(values);
     setProblem(null);
-    if (checkedName || checkedPhone) {
+    if (submit()) {
       focusFirstError();
       return;
     }
@@ -168,17 +175,19 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
     focusFirstError();
   }
 
-  const locationText = locationError(problem);
+  // A server answer about the place goes once the country, region or city changes (DESIGN_SYSTEM §7.2).
+  const placeChanged = (['countryId', 'regionId', 'cityId'] as const).some(changedSinceSubmit);
+  const locationText = placeChanged ? null : locationError(problem);
   const banner: Notice | null = locationText
     ? { tone: 'danger', text: locationText }
     : problem && !['ValidationFailed', 'SessionExpired'].includes(problem.code) ? generalNotice(problem) : null;
 
   return (
     <Card padding="lg">
-    <form ref={containerRef} className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form ref={containerRef} className={styles.form} onSubmit={handleSubmit} onBlur={handleBlur} noValidate>
       <TextField label="الاسم الكامل" value={values.fullName} autoComplete="name"
         onChange={(event) => update({ fullName: event.target.value })}
-        error={ruleMessage(nameRule) ?? fieldMessage(problem, 'fullName')} />
+        error={ruleMessage(ruleOf('fullName')) ?? (changedSinceSubmit('fullName') ? undefined : fieldMessage(problem, 'fullName'))} />
 
       <p className={styles.section}>بيانات اختيارية</p>
 
@@ -239,9 +248,10 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
             <div className={styles.phoneNumber}>
               <TextField label="رقم الجوال" hideLabel type="tel" inputMode="tel" autoComplete="tel-national" dir="ltr"
                 value={values.phoneDigits}
-                onChange={(event) => { update({ phoneDigits: event.target.value }); setPhoneRule(null); }}
+                onChange={(event) => update({ phoneDigits: event.target.value })}
                 onBlur={applyTypedCode}
-                error={ruleMessage(phoneRule) ?? fieldMessage(problem, 'phoneNumber')} />
+                error={ruleMessage(ruleOf('phoneDigits'))
+                  ?? (changedSinceSubmit('phoneDigits') || changedSinceSubmit('phoneCountryId') ? undefined : fieldMessage(problem, 'phoneNumber'))} />
             </div>
           </div>
         </div>

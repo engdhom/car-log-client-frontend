@@ -10,17 +10,24 @@ import {
 } from '../accountValidation';
 import styles from '../components/authForm.module.css';
 import type { ConfirmEmailPageState, RegisterPageState } from './flowState';
+import { useFieldErrors } from '../../../shared/forms/useFieldErrors';
 import { useFocusFirstError } from '../../../shared/forms/useFocusFirstError';
 
-interface FieldRules {
-  fullName: string | null;
-  email: string | null;
-  password: string | null;
-  confirmPassword: string | null;
-  hasAcceptedLegalDocuments: string | null;
+interface RegisterValues {
+  fullName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  hasAcceptedLegalDocuments: boolean;
 }
 
-const NO_ERRORS: FieldRules = { fullName: null, email: null, password: null, confirmPassword: null, hasAcceptedLegalDocuments: null };
+const checkRegister = (values: RegisterValues) => ({
+  fullName: fullNameRule(values.fullName),
+  email: emailRule(values.email),
+  password: newPasswordRule(values.password, values.email),
+  confirmPassword: confirmPasswordRule(values.password, values.confirmPassword),
+  hasAcceptedLegalDocuments: values.hasAcceptedLegalDocuments ? null : 'LegalDocumentsNotAccepted',
+});
 
 /** FR-1: create account · ACCOUNT_SCREENS §2.1 */
 export function RegisterPage() {
@@ -33,23 +40,16 @@ export function RegisterPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [hasAccepted, setHasAccepted] = useState(false);
-  const [errors, setErrors] = useState<FieldRules>(NO_ERRORS);
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const [isSending, setIsSending] = useState(false);
   const { containerRef, focusFirstError } = useFocusFirstError();
+  const values: RegisterValues = { fullName, email, password, confirmPassword, hasAcceptedLegalDocuments: hasAccepted };
+  const { ruleOf, changedSinceSubmit, submit, handleBlur } = useFieldErrors(values, checkRegister);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const checked: FieldRules = {
-      fullName: fullNameRule(fullName),
-      email: emailRule(email),
-      password: newPasswordRule(password, email),
-      confirmPassword: confirmPasswordRule(password, confirmPassword),
-      hasAcceptedLegalDocuments: hasAccepted ? null : 'LegalDocumentsNotAccepted',
-    };
-    setErrors(checked);
     setProblem(null);
-    if (Object.values(checked).some(Boolean)) {
+    if (submit()) {
       focusFirstError();
       return;
     }
@@ -79,11 +79,13 @@ export function RegisterPage() {
     }
   }
 
-  const errorFor = (field: keyof FieldRules) => ruleMessage(errors[field]) ?? fieldMessage(problem, field);
+  // A server error about a field goes once the field changes (DESIGN_SYSTEM §7.2).
+  const errorFor = (field: keyof RegisterValues) =>
+    ruleMessage(ruleOf(field)) ?? (changedSinceSubmit(field) ? undefined : fieldMessage(problem, field));
   const consentError = errorFor('hasAcceptedLegalDocuments');
 
   return (
-    <form ref={containerRef} className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form ref={containerRef} className={styles.form} onSubmit={handleSubmit} onBlur={handleBlur} noValidate>
       <h1 className={styles.title}>أنشئ حسابك</h1>
       <p className={styles.lead}>سجّل صيانة مركبتك وتكاليفها في مكان واحد.</p>
 
@@ -109,7 +111,7 @@ export function RegisterPage() {
           }
         />
 
-      {problem?.code === 'EmailAlreadyRegistered' && (
+      {problem?.code === 'EmailAlreadyRegistered' && !changedSinceSubmit('email') && (
         <Banner status="warning">
           هذا البريد مسجّل مسبقًا. <Link to="/login" state={{ email: cleanEmail(email) }}>سجّل الدخول</Link>
         </Banner>
