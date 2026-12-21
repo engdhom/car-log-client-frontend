@@ -1,6 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import {
-  AccountLayout, AuthLayout, ConfirmEmailPage, EditProfilePage, HomeRedirect, LoginPage, ProfilePage,
+  AccountLayout, AuthLayout, ConfirmEmailPage, EditProfilePage, HomePage, HomeRedirect, LoginPage, ProfilePage,
   RegisterPage, RequireSignedIn, RequireSignedOut, ResetPasswordCodePage, ResetPasswordPage, TopBar,
 } from '../features/account';
 import { LegalDocumentPage } from '../features/legal';
@@ -26,7 +26,7 @@ export const router = createBrowserRouter([
       path: 'account',
       element: <AccountLayout />,
       children: [
-        { index: true, element: <Navigate to="profile" replace /> },
+        { index: true, element: <HomePage /> },
         { path: 'profile', element: <ProfilePage /> },
         { path: 'profile/edit', element: <EditProfilePage /> },
       ],

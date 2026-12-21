@@ -2,7 +2,8 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAppSelector } from '../../../app/hooks';
 import { selectHasSessionEnded, selectIsSignedIn } from '../accountSelectors';
 
-export const ACCOUNT_HOME = '/account/profile';
+/** The account home page (FR-13). */
+export const ACCOUNT_HOME = '/account';
 
 export interface SignInPageState {
   /** Where to go after signing in (FR-3 criterion 3). */

@@ -10,5 +10,6 @@ export { ConfirmEmailPage } from './pages/ConfirmEmailPage';
 export { LoginPage } from './pages/LoginPage';
 export { ResetPasswordPage } from './pages/ResetPasswordPage';
 export { ResetPasswordCodePage } from './pages/ResetPasswordCodePage';
+export { HomePage } from './pages/HomePage';
 export { ProfilePage } from './pages/ProfilePage';
 export { EditProfilePage } from './pages/EditProfilePage';

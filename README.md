@@ -47,6 +47,7 @@ npm run build
 | `/confirm-email` | Confirm email | FR-2 |
 | `/login` | Sign in | FR-3 |
 | `/reset-password`, `/reset-password/code` | Forgot password | FR-7 |
+| `/account` | Account home: welcome line (dashboard later) | FR-13 |
 | `/account/profile` | Profile (+ sign out in the account menu) | FR-5, FR-4 |
 | `/account/profile/edit` | Edit details | FR-6 |
 | `/terms`, `/privacy` | Terms and Privacy (public) | D-23 |
