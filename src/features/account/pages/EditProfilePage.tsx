@@ -6,7 +6,7 @@ import {
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { ApiProblem } from '../../../shared/http/apiProblem';
 import {
-  loadCities, loadCountries, loadRegions, selectCities, selectCountries, selectRegions,
+  loadCities, loadCountries, loadRegions, selectCities, selectCountries, selectRegions, type Country,
 } from '../../locations';
 import type { Gender, Profile } from '../account.types';
 import { selectIsSignedIn, selectProfile } from '../accountSelectors';
@@ -15,7 +15,7 @@ import {
   CITY_NOT_IN_REGION, DETAILS_SAVED, GENERAL_ERROR, INVALID_VALUE, REGION_NOT_IN_COUNTRY, fieldMessage, ruleMessage,
 } from '../accountMessages';
 import { cleanFullName, fullNameRule } from '../accountValidation';
-import { DIAL_CODES, SAUDI_DIAL_CODE, splitE164, toE164 } from '../phoneNumber';
+import { SAUDI_DIAL_CODE, phoneCountryFor, toE164 } from '../phoneNumber';
 import styles from './EditProfilePage.module.css';
 
 interface FormValues {
@@ -23,28 +23,44 @@ interface FormValues {
   countryId: string | null;
   regionId: string | null;
   cityId: string | null;
-  dialCode: string;
+  /** The country chosen in the mobile code list (codes like +1 are shared, so the list holds countries). */
+  phoneCountryId: string | null;
   phoneDigits: string;
   gender: Gender | null;
 }
 
-function valuesFrom(profile: Profile): FormValues {
-  const phone = profile.phoneNumber ? splitE164(profile.phoneNumber) : { dialCode: SAUDI_DIAL_CODE, number: '' };
+/** Built once the countries list is loaded, because the mobile code list comes from it. */
+function valuesFrom(profile: Profile, countries: Country[]): FormValues {
+  const phoneCountry = profile.phoneNumber
+    ? phoneCountryFor(profile.phoneNumber, profile.country?.id ?? null, countries)
+    : countries.find((country) => country.callingCode === SAUDI_DIAL_CODE);
   return {
     fullName: profile.fullName,
     countryId: profile.country?.id ?? null,
     regionId: profile.region?.id ?? null,
     cityId: profile.city?.id ?? null,
-    dialCode: phone.dialCode,
-    phoneDigits: phone.number,
+    phoneCountryId: phoneCountry?.id ?? null,
+    phoneDigits: profile.phoneNumber && phoneCountry?.callingCode
+      ? profile.phoneNumber.slice(phoneCountry.callingCode.length)
+      : profile.phoneNumber ?? '',
     gender: profile.gender,
   };
 }
 
-/** The country code does not count as a change while no number is typed. */
+/** The code list does not count as a change while no number is typed. */
 const sameValues = (first: FormValues, second: FormValues) =>
   (Object.keys(first) as Array<keyof FormValues>).every((key) =>
-    key === 'dialCode' && !first.phoneDigits.trim() && !second.phoneDigits.trim() ? true : first[key] === second[key]);
+    key === 'phoneCountryId' && !first.phoneDigits.trim() && !second.phoneDigits.trim() ? true : first[key] === second[key]);
+
+// The code is isolated left to right so «+966» does not read «966+» next to Arabic text.
+const LEFT_TO_RIGHT_ISOLATE = '\u2066';
+const POP_DIRECTIONAL_ISOLATE = '\u2069';
+
+/** Each option shows the country with its code, since some codes are shared (FR-6); countries without a code are left out. */
+const phoneCountryOptions = (countries: Country[]): DropdownOption[] =>
+  countries
+    .filter((country) => country.callingCode !== null)
+    .map((country, index) => ({ value: country.id, label: `${country.nameAr} ${LEFT_TO_RIGHT_ISOLATE}${country.callingCode}${POP_DIRECTIONAL_ISOLATE}`, dividerBefore: index === 1 }));
 
 const toOptions = (places: Array<{ id: string; nameAr: string }> | null | undefined): DropdownOption[] =>
   (places ?? []).map((place) => ({ value: place.id, label: place.nameAr }));
@@ -60,12 +76,12 @@ function locationError(problem: ApiProblem | null) {
   return INVALID_VALUE;
 }
 
-function EditForm({ profile }: { profile: Profile }) {
+function EditForm({ profile, countries }: { profile: Profile; countries: Country[] }) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const isSignedIn = useAppSelector(selectIsSignedIn);
-  const initial = useMemo(() => valuesFrom(profile), [profile]);
+  const initial = useMemo(() => valuesFrom(profile, countries), [profile, countries]);
   const [values, setValues] = useState(initial);
   const [nameRule, setNameRule] = useState<string | null>(null);
   const [phoneRule, setPhoneRule] = useState<string | null>(null);
@@ -73,13 +89,12 @@ function EditForm({ profile }: { profile: Profile }) {
   const [isSaving, setIsSaving] = useState(false);
   const [isLeavingAllowed, setIsLeavingAllowed] = useState(false);
 
-  const countries = useAppSelector(selectCountries);
   const regions = useAppSelector(selectRegions(values.countryId));
   const cities = useAppSelector(selectCities(values.regionId));
-  const chosenCountry = countries?.find((country) => country.id === values.countryId);
+  const chosenCountry = countries.find((country) => country.id === values.countryId);
+  const phoneCountry = countries.find((country) => country.id === values.phoneCountryId);
   const showRegionAndCity = !chosenCountry || chosenCountry.hasRegions;
 
-  useEffect(() => { if (!countries) void dispatch(loadCountries()); }, [dispatch, countries]);
   useEffect(() => {
     if (values.countryId && chosenCountry?.hasRegions && !regions) void dispatch(loadRegions(values.countryId));
   }, [dispatch, values.countryId, chosenCountry, regions]);
@@ -108,7 +123,7 @@ function EditForm({ profile }: { profile: Profile }) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const checkedName = fullNameRule(values.fullName);
-    const phoneNumber = values.phoneDigits.trim() ? toE164(values.dialCode, values.phoneDigits) : null;
+    const phoneNumber = values.phoneDigits.trim() ? toE164(phoneCountry?.callingCode ?? SAUDI_DIAL_CODE, values.phoneDigits) : null;
     const checkedPhone = values.phoneDigits.trim() && !phoneNumber ? 'PhoneNumberInvalid' : null;
     setNameRule(checkedName);
     setPhoneRule(checkedPhone);
@@ -150,7 +165,6 @@ function EditForm({ profile }: { profile: Profile }) {
           label="الدولة"
           placeholder="اختر الدولة"
           emptyText="لا توجد نتائج"
-          loading={!countries}
           options={countryOptions(countries)}
           value={values.countryId}
           onChange={(countryId) => update({ countryId, regionId: null, cityId: null })}
@@ -193,9 +207,9 @@ function EditForm({ profile }: { profile: Profile }) {
                 label="رمز الدولة"
                 hideLabel
                 emptyText="لا توجد نتائج"
-                options={DIAL_CODES.map((code) => ({ value: code, label: code }))}
-                value={values.dialCode}
-                onChange={(dialCode) => update({ dialCode })}
+                options={phoneCountryOptions(countries)}
+                value={values.phoneCountryId}
+                onChange={(phoneCountryId) => update({ phoneCountryId })}
               />
             </div>
             <div className={styles.phoneNumber}>
@@ -247,13 +261,28 @@ function EditForm({ profile }: { profile: Profile }) {
 export function EditProfilePage() {
   const dispatch = useAppDispatch();
   const profile = useAppSelector(selectProfile);
+  const countries = useAppSelector(selectCountries);
+  const [hasCountriesFailed, setHasCountriesFailed] = useState(false);
 
   useEffect(() => { if (!profile) void dispatch(loadProfile()); }, [dispatch, profile]);
+  // The form needs the countries list: it also feeds the mobile code list.
+  useEffect(() => {
+    if (countries || hasCountriesFailed) return;
+    void dispatch(loadCountries()).then((action) => { if (loadCountries.rejected.match(action)) setHasCountriesFailed(true); });
+  }, [dispatch, countries, hasCountriesFailed]);
 
   return (
     <div className={styles.page}>
       <h1 className={styles.title}>تعديل البيانات</h1>
-      {profile ? <EditForm profile={profile} /> : <div className={styles.loading}><Spinner size="xl" label="جارٍ التحميل" /></div>}
+      {hasCountriesFailed && (
+        <Banner status="danger">
+          {GENERAL_ERROR}{' '}
+          <button type="button" className="link" onClick={() => setHasCountriesFailed(false)}>إعادة المحاولة</button>
+        </Banner>
+      )}
+      {!hasCountriesFailed && (profile && countries
+        ? <EditForm profile={profile} countries={countries} />
+        : <div className={styles.loading}><Spinner size="xl" label="جارٍ التحميل" /></div>)}
     </div>
   );
 }
