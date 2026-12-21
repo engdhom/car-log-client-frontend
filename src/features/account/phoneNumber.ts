@@ -27,11 +27,24 @@ export function phoneCountryFor<T extends PhoneCountry>(phoneNumber: string, pro
 /** Digits only: Arabic-Indic digits converted, spaces and hyphens removed. */
 const digitsOf = (input: string) => toWesternDigits(input).replace(/[\s-]/g, '');
 
-/** Returns the E.164 number, or null when the input is not a valid number for the chosen code. */
+/**
+ * A number typed with its own code, e.g. «+966 055 123 4567» while «+20» is chosen (BUG-WEB-01): the code comes
+ * from the number, longest first (+966 before +9). Returns undefined when the input does not start with «+»,
+ * null when no known code matches, otherwise the code and the digits after it.
+ */
+export function splitTypedCode(input: string, callingCodes: Array<string | null>): { callingCode: string; rest: string } | null | undefined {
+  const digits = digitsOf(input);
+  if (!digits.startsWith('+')) return undefined;
+  const callingCode = callingCodes
+    .filter((code): code is string => code !== null && digits.startsWith(code))
+    .sort((first, second) => second.length - first.length)[0];
+  return callingCode ? { callingCode, rest: digits.slice(callingCode.length) } : null;
+}
+
+/** Returns the E.164 number, or null when the input is not a valid number for the chosen code. A «+» goes through splitTypedCode first. */
 export function toE164(dialCode: string, input: string): string | null {
   let digits = digitsOf(input);
-  if (!/^\+?\d+$/.test(digits)) return null;
-  digits = digits.replace(/^\+/, '');
+  if (!/^\d+$/.test(digits)) return null;
   const codeDigits = dialCode.slice(1);
   if (dialCode === SAUDI_DIAL_CODE) {
     // 05XXXXXXXX, 9665XXXXXXXX and 5XXXXXXXX are all accepted.

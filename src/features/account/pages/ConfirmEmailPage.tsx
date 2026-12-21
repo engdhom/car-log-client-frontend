@@ -13,6 +13,7 @@ import type { SignInPageState } from '../components/RouteGuards';
 import styles from '../components/authForm.module.css';
 import type { ConfirmEmailPageState, RegisterPageState } from './flowState';
 import { useResend } from './useResend';
+import { useFocusFirstError } from '../../../shared/forms/useFocusFirstError';
 
 /** The banner under the lead explains why the user is here (ACCOUNT_SCREENS §2.2). */
 function arrivalBanner(state: ConfirmEmailPageState) {
@@ -33,6 +34,8 @@ export function ConfirmEmailPage() {
 
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string>();
+  // Sending disables the code boxes, so focus falls to body; it goes back to the code after an error (BUG-WEB-03).
+  const { containerRef, focusFirstError } = useFocusFirstError();
   const [submitError, setSubmitError] = useState<Notice>();
   const [isSending, setIsSending] = useState(false);
   const [showArrivalBanner, setShowArrivalBanner] = useState(true);
@@ -58,7 +61,10 @@ export function ConfirmEmailPage() {
     setSubmitError(undefined);
     const rule = codeRule(code);
     setCodeError(ruleMessage(rule));
-    if (rule) return;
+    if (rule) {
+      focusFirstError();
+      return;
+    }
 
     setIsSending(true);
     const action = await dispatch(confirmEmail({ email: flow!.email, code: cleanCode(code) }));
@@ -68,6 +74,7 @@ export function ConfirmEmailPage() {
       return;
     }
     const problem = action.payload!;
+    focusFirstError();
     switch (problem.code) {
       case 'CodeIncorrect': setCodeError(codeIncorrectMessage(problem)); break;
       case 'ValidationFailed': setCodeError(fieldMessage(problem, 'code') ?? ruleMessage('CodeFormat')); break;
@@ -81,7 +88,7 @@ export function ConfirmEmailPage() {
   const changeEmailState: RegisterPageState = { fullName: flow.fullName, email: flow.email };
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form ref={containerRef} className={styles.form} onSubmit={handleSubmit} noValidate>
       <span className={styles.iconBadge}><Icon icon={Mail} size="lg" /></span>
       <h1 className={styles.title}>أكّد بريدك الإلكتروني</h1>
       <p className={styles.lead}>

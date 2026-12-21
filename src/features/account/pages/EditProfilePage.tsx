@@ -17,8 +17,9 @@ import {
   type Notice,
 } from '../accountMessages';
 import { cleanFullName, fullNameRule } from '../accountValidation';
-import { SAUDI_DIAL_CODE, phoneCountryFor, toE164 } from '../phoneNumber';
+import { SAUDI_DIAL_CODE, phoneCountryFor, splitTypedCode, toE164 } from '../phoneNumber';
 import styles from './EditProfilePage.module.css';
+import { useFocusFirstError } from '../../../shared/forms/useFocusFirstError';
 
 interface FormValues {
   fullName: string;
@@ -96,11 +97,11 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
   const [phoneRule, setPhoneRule] = useState<string | null>(null);
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const { containerRef, focusFirstError } = useFocusFirstError();
 
   const regions = useAppSelector(selectRegions(values.countryId));
   const cities = useAppSelector(selectCities(values.regionId));
   const chosenCountry = countries.find((country) => country.id === values.countryId);
-  const phoneCountry = countries.find((country) => country.id === values.phoneCountryId);
   const showRegionAndCity = !chosenCountry || chosenCountry.hasRegions;
 
   useEffect(() => {
@@ -114,15 +115,38 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
 
   const update = (change: Partial<FormValues>) => setValues((current) => ({ ...current, ...change }));
 
+  /**
+   * A number typed with «+» chooses its own code (BUG-WEB-01): the menu moves to that country and the field keeps
+   * the rest. Returns the values to check, or null when the typed code is unknown.
+   */
+  function withTypedCode(current: FormValues): FormValues | null {
+    const typed = splitTypedCode(current.phoneDigits, countries.map((country) => country.callingCode));
+    if (typed === undefined) return current;
+    if (typed === null) return null;
+    const country = phoneCountryFor(typed.callingCode, current.countryId, countries);
+    return { ...current, phoneCountryId: country?.id ?? current.phoneCountryId, phoneDigits: typed.rest };
+  }
+
+  function applyTypedCode() {
+    const resolved = withTypedCode(values);
+    if (resolved && resolved !== values) setValues(resolved);
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const checkedName = fullNameRule(values.fullName);
-    const phoneNumber = values.phoneDigits.trim() ? toE164(phoneCountry?.callingCode ?? SAUDI_DIAL_CODE, values.phoneDigits) : null;
+    const resolved = withTypedCode(values);
+    if (resolved && resolved !== values) setValues(resolved);
+    const resolvedCode = countries.find((country) => country.id === resolved?.phoneCountryId)?.callingCode ?? SAUDI_DIAL_CODE;
+    const phoneNumber = resolved && resolved.phoneDigits.trim() ? toE164(resolvedCode, resolved.phoneDigits) : null;
     const checkedPhone = values.phoneDigits.trim() && !phoneNumber ? 'PhoneNumberInvalid' : null;
     setNameRule(checkedName);
     setPhoneRule(checkedPhone);
     setProblem(null);
-    if (checkedName || checkedPhone) return;
+    if (checkedName || checkedPhone) {
+      focusFirstError();
+      return;
+    }
 
     setIsSaving(true);
     const action = await dispatch(updateProfile({
@@ -141,6 +165,7 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
     }
     // A lost connection keeps the values in the form. An ended session redirects to sign-in by itself.
     setProblem(action.payload ?? null);
+    focusFirstError();
   }
 
   const locationText = locationError(problem);
@@ -150,7 +175,7 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
 
   return (
     <Card padding="lg">
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form ref={containerRef} className={styles.form} onSubmit={handleSubmit} noValidate>
       <TextField label="الاسم الكامل" value={values.fullName} autoComplete="name"
         onChange={(event) => update({ fullName: event.target.value })}
         error={ruleMessage(nameRule) ?? fieldMessage(problem, 'fullName')} />
@@ -215,6 +240,7 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
               <TextField label="رقم الجوال" hideLabel type="tel" inputMode="tel" autoComplete="tel-national" dir="ltr"
                 value={values.phoneDigits}
                 onChange={(event) => { update({ phoneDigits: event.target.value }); setPhoneRule(null); }}
+                onBlur={applyTypedCode}
                 error={ruleMessage(phoneRule) ?? fieldMessage(problem, 'phoneNumber')} />
             </div>
           </div>

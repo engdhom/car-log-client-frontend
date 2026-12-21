@@ -10,6 +10,7 @@ import {
 } from '../accountValidation';
 import styles from '../components/authForm.module.css';
 import type { ConfirmEmailPageState, RegisterPageState } from './flowState';
+import { useFocusFirstError } from '../../../shared/forms/useFocusFirstError';
 
 interface FieldRules {
   fullName: string | null;
@@ -35,6 +36,7 @@ export function RegisterPage() {
   const [errors, setErrors] = useState<FieldRules>(NO_ERRORS);
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const [isSending, setIsSending] = useState(false);
+  const { containerRef, focusFirstError } = useFocusFirstError();
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -47,7 +49,10 @@ export function RegisterPage() {
     };
     setErrors(checked);
     setProblem(null);
-    if (Object.values(checked).some(Boolean)) return;
+    if (Object.values(checked).some(Boolean)) {
+      focusFirstError();
+      return;
+    }
 
     setIsSending(true);
     const action = await dispatch(register({
@@ -66,6 +71,7 @@ export function RegisterPage() {
     }
     const failure = action.payload ?? null;
     setProblem(failure);
+    focusFirstError();
     if (failure?.code !== 'ValidationFailed' && failure?.code !== 'EmailAlreadyRegistered' && !keepsPasswords(failure)) {
       // Connection lost or unexpected error: keep the values except the two passwords.
       setPassword('');
@@ -77,7 +83,7 @@ export function RegisterPage() {
   const consentError = errorFor('hasAcceptedLegalDocuments');
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form ref={containerRef} className={styles.form} onSubmit={handleSubmit} noValidate>
       <h1 className={styles.title}>أنشئ حسابك</h1>
       <p className={styles.lead}>سجّل صيانة مركبتك وتكاليفها في مكان واحد.</p>
 
