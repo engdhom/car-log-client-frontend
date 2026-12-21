@@ -96,6 +96,7 @@ export function TransferCodeDialog({ open, submit, onClose }: TransferCodeDialog
       open={open}
       title={TRANSFER_STEP_TITLE}
       onClose={cancel}
+      width="wide"
       initialFocus={firstBox}
       actions={(
         <>

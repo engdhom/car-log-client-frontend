@@ -43,6 +43,7 @@ export function OneTimeCodeDialog({ code, vehicleName, onDone }: { code: Transfe
       open={code !== null}
       title={code ? codeDialogTitle(vehicleName) : ''}
       onClose={() => undefined}
+      width="wide"
       initialFocus={copyButton}
       actions={<Button fullWidth onClick={() => { setIsCopied(false); onDone(); }}>تم</Button>}
     >
