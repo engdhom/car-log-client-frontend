@@ -1,0 +1,25 @@
+/* App-wide base styles. Design tokens will come from the component package. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  direction: rtl;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  line-height: 1.5;
+}
+
+.app-header {
+  padding: 16px;
+  font-weight: 700;
+}
+
+.app-main {
+  padding: 16px;
+}
