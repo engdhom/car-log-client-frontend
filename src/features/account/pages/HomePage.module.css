@@ -1,2 +1,2 @@
-.home { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); }
+.home { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); max-inline-size: 760px; inline-size: 100%; margin-inline: auto; }
 .welcome { margin: 0; font-size: var(--font-size-h1); line-height: var(--line-height-h1); font-weight: var(--font-weight-h1); }

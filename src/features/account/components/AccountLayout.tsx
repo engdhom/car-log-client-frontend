@@ -2,7 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { TopBar } from './TopBar';
 import styles from './AccountLayout.module.css';
 
-/** Profile and edit pages: top bar + centred column (ACCOUNT_SCREENS §1.2). */
+/** Signed-in pages: top bar + centred column up to 1040; each page sets its own narrower width (ACCOUNT_SCREENS §1.2). */
 export function AccountLayout() {
   return (
     <div className={styles.page}>

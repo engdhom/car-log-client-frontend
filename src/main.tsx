@@ -10,6 +10,7 @@ import { createMemoryTokenStore } from './shared/session/sessionTokens';
 import { createHttpAccountRepository, refreshSession, sessionEnded, sessionRestored } from './features/account';
 import { createHttpLegalRepository } from './features/legal';
 import { createHttpLocationsRepository } from './features/locations';
+import { createHttpVehiclesRepository } from './features/vehicles';
 import { App } from './App';
 
 // Composition root: concrete services are created here only.
@@ -29,6 +30,7 @@ store = makeStore({
   account,
   locations: createHttpLocationsRepository(http),
   legal: createHttpLegalRepository(http),
+  vehicles: createHttpVehiclesRepository(http, sessionHttp),
 });
 // The access token is in memory only (A4), so a page load first renews the session through the refresh cookie;
 // the routes render once it is known whether the user is signed in.

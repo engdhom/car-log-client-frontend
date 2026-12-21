@@ -1,0 +1,23 @@
+.form { display: flex; flex-direction: column; gap: var(--space-4); }
+
+.section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: 13px;
+  font-weight: var(--font-weight-extra-bold);
+  color: var(--color-text-tertiary);
+}
+.section::after { content: ''; flex: 1; block-size: 1px; background: var(--color-border-default); }
+
+.twoColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.vin input { font-family: var(--font-family-mono); text-transform: uppercase; }
+
+.actions { display: flex; gap: var(--space-3); padding-block-start: var(--space-2); }
+.action { min-inline-size: 120px; }
+
+@media (max-width: 767px) {
+  .twoColumns { grid-template-columns: minmax(0, 1fr); }
+}

@@ -13,3 +13,4 @@ export { ResetPasswordCodePage } from './pages/ResetPasswordCodePage';
 export { HomePage } from './pages/HomePage';
 export { ProfilePage } from './pages/ProfilePage';
 export { EditProfilePage } from './pages/EditProfilePage';
+export { selectIsSignedIn } from './accountSelectors';

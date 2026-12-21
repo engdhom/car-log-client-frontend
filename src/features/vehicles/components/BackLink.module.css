@@ -1,0 +1,11 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-link);
+  text-decoration: none;
+}
+.back:hover { text-decoration: underline; }

@@ -1,0 +1,54 @@
+.page { display: flex; flex-direction: column; gap: var(--space-4); inline-size: 100%; margin-inline: auto; }
+.wide { max-inline-size: 1040px; }
+.form { max-inline-size: 720px; }
+.details { max-inline-size: 760px; }
+
+.heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.title { margin: 0; font-size: var(--font-size-h1); line-height: var(--line-height-h1); font-weight: var(--font-weight-h1); }
+.subtitle { margin: var(--space-1) 0 0; color: var(--color-text-secondary); }
+.titleRow { display: flex; align-items: center; gap: var(--space-2); }
+.headerActions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.loading { display: flex; justify-content: center; padding: var(--space-16) 0; }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+@media (max-width: 1023px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  font-weight: var(--font-weight-extra-bold);
+  color: var(--color-text-tertiary);
+}
+.group::after { content: ''; flex: 1; block-size: 1px; background: var(--color-border-default); }
+
+.skeleton {
+  block-size: 128px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(90deg, var(--color-background-surface-subtle), var(--color-background-surface), var(--color-background-surface-subtle));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+.hero { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.odometer { display: flex; flex-direction: column; align-items: flex-end; }
+.odometerLabel { font-size: 13px; color: var(--color-text-secondary); }
+.odometerValue { font-size: 30px; line-height: 40px; font-weight: var(--font-weight-extra-bold); font-variant-numeric: tabular-nums; }
+.odometerEmpty { font-size: 16px; color: var(--color-text-tertiary); }
+
+.rows { margin: 0; }
+.row { display: flex; align-items: center; min-block-size: 52px; border-block-end: 1px solid var(--color-border-default); }
+.row:last-child { border-block-end: 0; }
+.row dt { flex: none; inline-size: 170px; color: var(--color-text-secondary); }
+.row dd { margin: 0; font-weight: var(--font-weight-bold); }
+.row dd.empty { color: var(--color-text-tertiary); font-weight: var(--font-weight-regular); }
+.vin { font-family: var(--font-family-mono); }
+
+.added { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-caption); color: var(--color-text-tertiary); }
+
+@media (max-width: 599px) { .row dt { inline-size: 120px; } }

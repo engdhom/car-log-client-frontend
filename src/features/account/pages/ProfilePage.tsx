@@ -42,7 +42,7 @@ export function ProfilePage() {
   const isComplete = profile.completedOptionalCount >= profile.totalOptionalCount;
 
   return (
-    <>
+    <div className={styles.column}>
       <div className={styles.heading}>
         <h1 className={styles.title}>الملف التعريفي</h1>
         <Button variant="secondary" icon={Pencil} onClick={editProfile}>تعديل</Button>
@@ -79,6 +79,6 @@ export function ProfilePage() {
           <Row icon={User} label="الجنس" value={profile.gender ? GENDER_LABELS[profile.gender] : null} />
         </dl>
       </Card>
-    </>
+    </div>
   );
 }
