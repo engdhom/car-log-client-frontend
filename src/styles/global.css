@@ -1,25 +1,14 @@
-/* App-wide base styles. Design tokens will come from the component package. */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* App-wide styles. Tokens, font and base styles come from @carlog/ui-package/style.css. */
+html,
+body,
+#root {
+  min-block-size: 100%;
 }
 
-html {
-  direction: rtl;
-}
-
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
-  line-height: 1.5;
-}
-
-.app-header {
-  padding: 16px;
-  font-weight: 700;
-}
-
-.app-main {
-  padding: 16px;
+.link {
+  color: var(--color-text-link);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-decoration-color: var(--color-action-secondary-border);
+  text-underline-offset: 3px;
 }

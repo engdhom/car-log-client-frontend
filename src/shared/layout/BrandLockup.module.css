@@ -1,0 +1,4 @@
+.lockup { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-primary); text-decoration: none; }
+.latin { display: block; direction: ltr; font-size: 20px; font-weight: var(--font-weight-extra-bold); line-height: 1; }
+.log { color: var(--color-accent-default); }
+.arabic { display: block; margin-block-start: 3px; font-size: var(--font-size-overline); font-weight: var(--font-weight-bold); color: var(--color-text-secondary); }

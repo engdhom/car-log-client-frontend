@@ -1,0 +1,17 @@
+.bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 64px;
+  padding: 0 var(--space-8);
+  border-block-end: 1px solid var(--color-border-default);
+  background: var(--color-background-surface);
+}
+.home { text-decoration: none; }
+.guestActions { display: flex; gap: var(--space-2); }
+@media (max-width: 599px) {
+  .bar { padding: 0 var(--space-4); }
+}

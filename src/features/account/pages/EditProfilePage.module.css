@@ -1,0 +1,36 @@
+.page { display: flex; flex-direction: column; gap: var(--space-4); max-inline-size: 720px; inline-size: 100%; margin-inline: auto; }
+.title { margin: 0; font-size: var(--font-size-h1); line-height: var(--line-height-h1); font-weight: var(--font-weight-h1); }
+.loading { display: flex; justify-content: center; padding: var(--space-16) 0; }
+
+.form { display: flex; flex-direction: column; gap: var(--space-4); }
+
+.section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: 13px;
+  font-weight: var(--font-weight-extra-bold);
+  color: var(--color-text-tertiary);
+}
+.section::after { content: ''; flex: 1; block-size: 1px; background: var(--color-border-default); }
+
+.locationRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.twoColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+
+.phone { display: flex; flex-direction: column; gap: var(--space-2); }
+.phoneLabel { padding: 0; font-size: var(--font-size-label); line-height: var(--line-height-label); font-weight: var(--font-weight-label); }
+.phoneControls { display: flex; gap: var(--space-2); align-items: flex-start; }
+.dialCode { flex: none; inline-size: 104px; }
+.phoneNumber { flex: 1; min-inline-size: 0; }
+/* The pair shares the visible «رقم الجوال» label above it; each control keeps its own label for screen readers only. */
+.dialCode > div > :first-child,
+.phoneNumber > div > :first-child { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+
+.actions { display: flex; gap: var(--space-3); padding-block-start: var(--space-2); }
+.action { min-inline-size: 120px; }
+
+@media (max-width: 767px) {
+  .locationRow, .twoColumns { grid-template-columns: minmax(0, 1fr); }
+}

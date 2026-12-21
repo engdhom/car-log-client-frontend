@@ -1,0 +1,39 @@
+.page { display: flex; min-block-size: 100vh; background: var(--color-background-surface); }
+
+.formHalf {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 96px var(--space-16) var(--space-10);
+}
+.logo { position: absolute; inset-block-start: 28px; inset-inline-start: var(--space-10); }
+.inner { display: flex; flex-direction: column; gap: var(--space-4); inline-size: 100%; max-inline-size: 400px; }
+
+/* The panel colours are given by the screen design (ACCOUNT_SCREENS §1.1): navy-700 → navy-900. */
+.brandPanel {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: flex-end;
+  inline-size: 470px;
+  padding: 56px var(--space-12);
+  overflow: hidden;
+  background: linear-gradient(160deg, #1b4377 0%, #0b2545 65%);
+  color: #ffffff;
+}
+.decoration { position: absolute; inset-block-start: -40px; inset-inline-end: -70px; inline-size: 520px; block-size: 520px; }
+.headline { position: relative; margin: 0; font-size: 30px; line-height: 44px; font-weight: var(--font-weight-extra-bold); }
+.line { position: relative; margin: var(--space-3) 0 0; font-size: 15px; line-height: 26px; color: #c7d4e6; }
+.points { position: relative; display: flex; flex-direction: column; gap: 10px; margin: 22px 0 0; padding: 0; list-style: none; }
+.points li { display: flex; align-items: center; gap: 10px; font-weight: var(--font-weight-bold); }
+.pointIcon { color: var(--color-accent-default); }
+
+@media (max-width: 1023px) {
+  .brandPanel { display: none; }
+  .formHalf { justify-content: flex-start; padding: var(--space-6) var(--space-5); }
+  .logo { position: static; align-self: stretch; margin-block-end: var(--space-6); }
+}

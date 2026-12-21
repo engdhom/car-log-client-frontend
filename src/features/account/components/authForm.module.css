@@ -1,0 +1,18 @@
+/* Shared look of the auth forms (ACCOUNT_SCREENS §1.1, §1.3). */
+.form { display: flex; flex-direction: column; gap: var(--space-4); }
+.title { margin: 0; font-size: var(--font-size-h1); line-height: var(--line-height-h1); font-weight: var(--font-weight-h1); }
+.lead { margin: -10px 0 0; font-size: var(--font-size-body-lg); line-height: 24px; color: var(--color-text-secondary); }
+.footLink { margin: 0; text-align: center; color: var(--color-text-secondary); }
+.startLink { align-self: flex-start; }
+.iconBadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: 18px;
+  background: var(--color-background-surface-subtle);
+  color: var(--color-text-primary);
+}
+.hint { margin: 0; text-align: center; font-size: var(--font-size-caption); color: var(--color-text-secondary); }
+.ltr { direction: ltr; unicode-bidi: isolate; }

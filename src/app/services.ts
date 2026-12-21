@@ -1,3 +1,10 @@
-// All injected services. Each feature adds its repository here,
-// and main.tsx wires the concrete implementation.
-export type Services = Record<string, never>;
+import type { AccountRepository } from '../features/account';
+import type { LegalRepository } from '../features/legal';
+import type { LocationsRepository } from '../features/locations';
+
+// All injected services. main.tsx wires the concrete implementations.
+export interface Services {
+  account: AccountRepository;
+  locations: LocationsRepository;
+  legal: LegalRepository;
+}

@@ -1,11 +1,19 @@
+# Build context is frontend/ (see docker-compose.yml): the client depends on ../package (file: link).
 FROM node:22-alpine AS build
-WORKDIR /app
-COPY package*.json .npmrc* ./
+WORKDIR /app/package
+COPY package/package*.json ./
 RUN npm ci
-COPY . .
+COPY package/ ./
+RUN npm run build
+
+WORKDIR /app/client
+COPY client/package*.json ./
+RUN npm ci
+COPY client/ ./
 RUN npm run build
 
 FROM nginx:alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
+# nginx renders templates/*.template with environment variables at start (API_UPSTREAM).
+COPY client/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /app/client/dist /usr/share/nginx/html
 EXPOSE 80

@@ -1,6 +1,10 @@
 services:
   client:
     build:
-      context: .
+      context: ..
+      dockerfile: client/Dockerfile
+    environment:
+      # The Client API as seen from the container (default: the API running on the host, port 5210).
+      API_UPSTREAM: ${API_UPSTREAM:-http://host.docker.internal:5210}
     ports:
       - "8080:80"
