@@ -53,18 +53,22 @@ const sameValues = (first: FormValues, second: FormValues) =>
   (Object.keys(first) as Array<keyof FormValues>).every((key) =>
     key === 'phoneCountryId' && !first.phoneDigits.trim() && !second.phoneDigits.trim() ? true : first[key] === second[key]);
 
-// The code is isolated left to right so «+966» does not read «966+» next to Arabic text.
-const LEFT_TO_RIGHT_ISOLATE = '\u2066';
-const POP_DIRECTIONAL_ISOLATE = '\u2069';
-
 /**
- * Each option shows the country with its code, since some codes are shared (FR-6); countries without a code are left out.
- * The code comes first so the 104-wide field still shows it when a long country name is cut off.
+ * Country code menu (ACCOUNT_SCREENS §2.7): each option is a country, since codes like +1 are shared (FR-6);
+ * countries without a code are left out. The closed field shows the code only, the menu shows the name with the
+ * code on the end side, and search matches either.
  */
 const phoneCountryOptions = (countries: Country[]): DropdownOption[] =>
   countries
-    .filter((country) => country.callingCode !== null)
-    .map((country, index) => ({ value: country.id, label: `${LEFT_TO_RIGHT_ISOLATE}${country.callingCode}${POP_DIRECTIONAL_ISOLATE} ${country.nameAr}`, dividerBefore: index === 1 }));
+    .filter((country): country is Country & { callingCode: string } => country.callingCode !== null)
+    .map((country, index) => ({
+      value: country.id,
+      label: country.nameAr,
+      triggerLabel: country.callingCode,
+      endText: country.callingCode,
+      searchKeys: [country.callingCode.slice(1), country.callingCode],
+      dividerBefore: index === 1,
+    }));
 
 const toOptions = (places: Array<{ id: string; nameAr: string }> | null | undefined): DropdownOption[] =>
   (places ?? []).map((place) => ({ value: place.id, label: place.nameAr }));
@@ -208,10 +212,12 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
         <div className={styles.phone}>
           <span className={styles.phoneLabel} aria-hidden="true">رقم الجوال</span>
           <div className={styles.phoneControls} dir="ltr">
-            <div className={styles.dialCode}>
+            {/* The pair reads left to right, but the menu follows the page: name on the start side, code on the end side. */}
+            <div className={styles.dialCode} dir="rtl">
               <Dropdown
                 label="رمز الدولة"
                 hideLabel
+                menuMinWidth={280}
                 emptyText="لا توجد نتائج"
                 options={phoneCountryOptions(countries)}
                 value={values.phoneCountryId}
