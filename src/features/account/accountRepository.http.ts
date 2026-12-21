@@ -34,12 +34,8 @@ export const createHttpAccountRepository = ({ http, sessionHttp, tokenStore }: H
     tokenStore.clear();
     if (!tokens) return;
     try {
-      await http.send<void>({
-        method: 'POST',
-        path: '/api/accounts/sign-out',
-        body: { refreshToken: tokens.refreshToken },
-        accessToken: tokens.accessToken,
-      });
+      // No bearer token: sign-out works even after the access token has expired.
+      await http.send<void>({ method: 'POST', path: '/api/accounts/sign-out', body: { refreshToken: tokens.refreshToken } });
     } catch {
       // The session is already gone from the browser; an ended session or a lost connection needs no message (FR-4).
     }

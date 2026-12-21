@@ -5,7 +5,10 @@ Components come from `@carlog/ui-package` (`../package`).
 
 ## Run in development
 
-1. Start the Client API (`backend/src/CarLog.Client.Api`, http://localhost:5210) with its SQL Server and Mailpit.
+1. Start the Client API (http://localhost:5210) with its SQL Server and Mailpit. From `backend/`:
+   copy `.env.example` to `.env` and set `CARLOG_SQL_SA_PASSWORD`, `docker compose up -d`,
+   set the user secrets of `CarLog.Client.Api`, `dotnet ef database update`,
+   then `dotnet run --project src/CarLog.Client.Api`.
 2. Build the component package once (and again after it changes):
 
    ```bash
