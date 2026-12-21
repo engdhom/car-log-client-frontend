@@ -45,13 +45,15 @@ describe('VIN (D-53)', () => {
     expect(vinRule(vin)).toBeNull();
   });
 
+  // Same order as the server (checked live on 5210): length first, then any character outside A-Z and 0-9 without I, O, Q.
   it.each([
     ['1HGCM82633A00435', 'VinLength'],
     ['1HGCM82633A0043521', 'VinLength'],
-    ['1HGCM82633A0043-2', 'VinLength'],
+    ['1HGCM82633Q00435', 'VinLength'],
+    ['1HGCM82633Q004352', 'VinForbiddenLetters'],
     ['1HGCM82633I004352', 'VinForbiddenLetters'],
     ['1HGCM82633o004352', 'VinForbiddenLetters'],
-    ['1HGCM82633Q00435', 'VinForbiddenLetters'],
+    ['1HGCM82633A0043-2', 'VinForbiddenLetters'],
   ])('refuses %s with %s', (vin, code) => {
     expect(vinRule(vin)).toBe(code);
   });
