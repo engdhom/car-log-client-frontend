@@ -55,4 +55,4 @@ npm run build
 | `/account/profile/edit` | Edit details | FR-6 |
 | `/terms`, `/privacy` | Terms and Privacy (public) | D-23 |
 
-Session tokens are stored only through `src/shared/session/sessionTokens.ts` (decision A4 under review).
+Session (decision A4): the refresh token is an HttpOnly cookie set by the API; the access token stays in memory only, kept by `src/shared/session/sessionTokens.ts`. A page load renews the session through the cookie.

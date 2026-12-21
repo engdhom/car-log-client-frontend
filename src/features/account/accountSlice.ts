@@ -37,7 +37,18 @@ export const confirmEmail = accountThunk<void, ConfirmEmailInput>('account/confi
 export const resendEmailConfirmation = accountThunk<CodeDelivery, string>('account/resendEmailConfirmation', (email, services) => services.account.resendEmailConfirmation(email));
 export const signIn = accountThunk<void, SignInInput>('account/signIn', (input, services) => services.account.signIn(input));
 export const signOut = accountThunk<void, void>('account/signOut', (_input, services) => services.account.signOut());
-export const loadProfile = accountThunk<Profile, void>('account/loadProfile', (_input, services) => services.account.getProfile());
+/** Several parts of a page ask for the profile at once (menu, page); one request serves them all. */
+export const loadProfile = createAsyncThunk<Profile, void, ThunkConfig & { state: { account: AccountState } }>(
+  'account/loadProfile',
+  async (_input, { extra, rejectWithValue }) => {
+    try {
+      return await extra.account.getProfile();
+    } catch (error) {
+      return rejectWithValue(toApiProblem(error));
+    }
+  },
+  { condition: (_input, { getState }) => getState().account.profileStatus !== 'loading' },
+);
 export const updateProfile = accountThunk<Profile, ProfileUpdate>('account/updateProfile', (update, services) => services.account.updateProfile(update));
 export const requestPasswordReset = accountThunk<void, string>('account/requestPasswordReset', (email, services) => services.account.requestPasswordReset(email));
 export const resendPasswordReset = accountThunk<CodeDelivery, string>('account/resendPasswordReset', (email, services) => services.account.resendPasswordReset(email));

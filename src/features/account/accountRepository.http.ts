@@ -11,11 +11,20 @@ export interface HttpAccountRepositoryDependencies {
   tokenStore: SessionTokenStore;
 }
 
-export const refreshSession = (http: HttpClient, refreshToken: string) =>
-  http.send<SessionTokens>({ method: 'POST', path: '/api/accounts/refresh', body: { refreshToken } });
+/** The refresh token is read from the HttpOnly cookie, so no body is sent (A4). */
+export const refreshSession = (http: HttpClient) =>
+  http.send<SessionTokens>({ method: 'POST', path: '/api/accounts/refresh' });
 
 export const createHttpAccountRepository = ({ http, sessionHttp, tokenStore }: HttpAccountRepositoryDependencies): AccountRepository => ({
-  hasSession: () => tokenStore.read() !== null,
+  async restoreSession() {
+    try {
+      tokenStore.save(await refreshSession(http));
+      return true;
+    } catch {
+      // No cookie (400), an ended session (401) or no connection: start signed out.
+      return false;
+    }
+  },
 
   register: (input) => http.send<RegisterResult>({ method: 'POST', path: '/api/accounts/register', body: input }),
 
@@ -30,12 +39,10 @@ export const createHttpAccountRepository = ({ http, sessionHttp, tokenStore }: H
   },
 
   async signOut() {
-    const tokens = tokenStore.read();
     tokenStore.clear();
-    if (!tokens) return;
     try {
-      // No bearer token: sign-out works even after the access token has expired.
-      await http.send<void>({ method: 'POST', path: '/api/accounts/sign-out', body: { refreshToken: tokens.refreshToken } });
+      // The server revokes the token in the cookie and deletes the cookie; no bearer token is needed.
+      await http.send<void>({ method: 'POST', path: '/api/accounts/sign-out' });
     } catch {
       // The session is already gone from the browser; an ended session or a lost connection needs no message (FR-4).
     }

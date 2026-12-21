@@ -20,7 +20,8 @@ async function readProblem(response: Response): Promise<ApiProblem> {
 
 export const createFetchHttpClient = (baseUrl: string): HttpClient => ({
   async send<T>({ method, path, body, accessToken }: HttpRequest): Promise<T> {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    // The website marker: the server then keeps the refresh token in an HttpOnly cookie (A4).
+    const headers: Record<string, string> = { Accept: 'application/json', 'X-Client-Type': 'web' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 

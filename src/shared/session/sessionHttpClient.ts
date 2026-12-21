@@ -8,8 +8,8 @@ const EXPIRY_MARGIN_MS = 30_000;
 export interface SessionHttpClientOptions {
   http: HttpClient;
   tokenStore: SessionTokenStore;
-  /** Exchanges a refresh token for a new pair (POST /api/accounts/refresh). */
-  refresh: (refreshToken: string) => Promise<SessionTokens>;
+  /** Gets a new access token through the refresh cookie (POST /api/accounts/refresh). */
+  refresh: () => Promise<SessionTokens>;
   /** Called once when the session cannot be renewed; the tokens are already cleared. */
   onSessionEnded: () => void;
 }
@@ -31,8 +31,8 @@ export function createSessionHttpClient({ http, tokenStore, refresh, onSessionEn
     throw sessionExpired();
   }
 
-  async function renew(current: SessionTokens): Promise<SessionTokens> {
-    pendingRefresh ??= refresh(current.refreshToken)
+  async function renew(): Promise<SessionTokens> {
+    pendingRefresh ??= refresh()
       .then((tokens) => {
         tokenStore.save(tokens);
         return tokens;
@@ -48,7 +48,7 @@ export function createSessionHttpClient({ http, tokenStore, refresh, onSessionEn
     if (!tokens) return endSession();
     if (Date.parse(tokens.accessTokenExpiresAt) - EXPIRY_MARGIN_MS > Date.now()) return tokens;
     try {
-      return await renew(tokens);
+      return await renew();
     } catch (error) {
       if (error instanceof ApiProblemError && error.problem.status === 0) throw error;
       return endSession();
@@ -65,7 +65,7 @@ export function createSessionHttpClient({ http, tokenStore, refresh, onSessionEn
         // The server refused the access token: renew once and retry.
         let renewed: SessionTokens;
         try {
-          renewed = await renew(tokens);
+          renewed = await renew();
         } catch (renewError) {
           if (renewError instanceof ApiProblemError && renewError.problem.status === 0) throw renewError;
           return endSession();

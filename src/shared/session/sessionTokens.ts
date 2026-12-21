@@ -1,16 +1,14 @@
+/** The access token of the current session. The refresh token lives in an HttpOnly cookie the scripts cannot read (A4). */
 export interface SessionTokens {
   accessToken: string;
   /** ISO time. */
   accessTokenExpiresAt: string;
-  refreshToken: string;
-  /** ISO time. */
-  refreshTokenExpiresAt: string;
 }
 
 /**
- * The ONLY place that decides where the session tokens live in the browser.
- * Decision A4 (refresh token transport) is under security review: if it changes
- * (for example to an HttpOnly cookie), replace the implementation below and nothing else.
+ * The ONLY place that keeps the session in the browser. Decision A4 (21 Dec 2026): the refresh token is an
+ * HttpOnly cookie set by the server, and the access token stays in memory only, never in localStorage.
+ * After a page reload the memory is empty, so the app renews the session through the cookie first.
  */
 export interface SessionTokenStore {
   read(): SessionTokens | null;
@@ -18,28 +16,15 @@ export interface SessionTokenStore {
   clear(): void;
 }
 
-const STORAGE_KEY = 'carlog.session';
-
-export const createLocalStorageTokenStore = (): SessionTokenStore => ({
-  read() {
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (!stored) return null;
-      const tokens = JSON.parse(stored) as SessionTokens;
-      // An expired refresh token means the session is over.
-      if (Date.parse(tokens.refreshTokenExpiresAt) <= Date.now()) {
-        window.localStorage.removeItem(STORAGE_KEY);
-        return null;
-      }
-      return tokens;
-    } catch {
-      return null;
-    }
-  },
-  save(tokens) {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tokens));
-  },
-  clear() {
-    window.localStorage.removeItem(STORAGE_KEY);
-  },
-});
+export function createMemoryTokenStore(): SessionTokenStore {
+  let current: SessionTokens | null = null;
+  return {
+    read: () => current,
+    save(tokens) {
+      current = { accessToken: tokens.accessToken, accessTokenExpiresAt: tokens.accessTokenExpiresAt };
+    },
+    clear() {
+      current = null;
+    },
+  };
+}
