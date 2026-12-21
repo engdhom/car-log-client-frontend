@@ -3,20 +3,9 @@ import type { ApiProblem } from '../../shared/http/apiProblem';
 import { numberExtra } from '../../shared/http/apiProblem';
 import { attemptsText, minutesText, secondsText } from '../../shared/utils/arabicCount';
 
-export const GENERAL_ERROR = 'حدث خطأ، حاول مرة أخرى';
-export const TOO_MANY_REQUESTS = 'طلبات كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى';
+import { GENERAL_ERROR } from '../../shared/http/problemNotice';
 
-export interface Notice {
-  tone: 'warning' | 'danger';
-  text: string;
-}
-
-/**
- * The banner shown where the general error goes (ACCOUNT_SCREENS §1.3): the server's general request limit
- * (TooManyRequests) is a warning with its own text; anything else is the general error.
- */
-export const generalNotice = (problem: ApiProblem | null | undefined): Notice =>
-  (problem?.code === 'TooManyRequests' ? { tone: 'warning', text: TOO_MANY_REQUESTS } : { tone: 'danger', text: GENERAL_ERROR });
+export { GENERAL_ERROR, TOO_MANY_REQUESTS, generalNotice, type Notice } from '../../shared/http/problemNotice';
 
 /** Fields keep every value, passwords included, after the general request limit. */
 export const keepsPasswords = (problem: ApiProblem | null | undefined) => problem?.code === 'TooManyRequests';

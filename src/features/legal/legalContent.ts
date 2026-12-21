@@ -25,6 +25,4 @@ export function toSections(content: string): LegalSection[] {
 }
 
 /** «21 ديسمبر 2026» with Western digits (design system §3). */
-export const formatLegalDate = (isoDate: string) =>
-  new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' })
-    .format(new Date(isoDate));
+

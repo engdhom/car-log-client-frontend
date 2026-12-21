@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useBlocker, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
-  Banner, Button, Card, Dialog, Dropdown, OptionCards, Spinner, TextField, useToast, type DropdownOption,
+  Banner, Button, Card, Dropdown, OptionCards, Spinner, TextField, useToast, type DropdownOption,
 } from '@carlog/ui-package';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { ApiProblem } from '../../../shared/http/apiProblem';
+import { useLeaveGuard } from '../../../shared/forms/useLeaveGuard';
 import {
   loadCities, loadCountries, loadRegions, selectCities, selectCountries, selectRegions, type Country,
 } from '../../locations';
@@ -95,7 +96,6 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
   const [phoneRule, setPhoneRule] = useState<string | null>(null);
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [isLeavingAllowed, setIsLeavingAllowed] = useState(false);
 
   const regions = useAppSelector(selectRegions(values.countryId));
   const cities = useAppSelector(selectCities(values.regionId));
@@ -110,21 +110,7 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
 
   const isDirty = !sameValues(values, initial);
   // Leaving with unsaved changes asks first (FR-6), unless the session ended (then sign-in must open).
-  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    isDirty && isSignedIn && !isLeavingAllowed && currentLocation.pathname !== nextLocation.pathname);
-
-  useEffect(() => {
-    if (!isDirty) return;
-    const warnBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warnBeforeUnload);
-    return () => window.removeEventListener('beforeunload', warnBeforeUnload);
-  }, [isDirty]);
-
-  useEffect(() => {
-    if (!isLeavingAllowed) return;
-    showToast({ message: DETAILS_SAVED });
-    navigate('/account/profile');
-  }, [isLeavingAllowed, navigate, showToast]);
+  const { leaveDialog, leaveWithoutAsking } = useLeaveGuard(isDirty, isSignedIn);
 
   const update = (change: Partial<FormValues>) => setValues((current) => ({ ...current, ...change }));
 
@@ -149,7 +135,8 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
     }));
     setIsSaving(false);
     if (updateProfile.fulfilled.match(action)) {
-      setIsLeavingAllowed(true);
+      showToast({ message: DETAILS_SAVED });
+      leaveWithoutAsking('/account/profile');
       return;
     }
     // A lost connection keeps the values in the form. An ended session redirects to sign-in by itself.
@@ -251,19 +238,7 @@ function EditForm({ profile, countries }: { profile: Profile; countries: Country
         <Button variant="secondary" className={styles.action} onClick={() => navigate('/account/profile')}>إلغاء</Button>
       </div>
 
-      <Dialog
-          open={blocker.state === 'blocked'}
-          title="لديك تغييرات غير محفوظة"
-          onClose={() => blocker.reset?.()}
-          actions={(
-            <>
-              <Button variant="danger" onClick={() => blocker.proceed?.()}>غادر دون حفظ</Button>
-              <Button variant="secondary" onClick={() => blocker.reset?.()}>ابقَ هنا</Button>
-            </>
-          )}
-        >
-          هل تريد المغادرة؟ ستضيع التغييرات التي لم تحفظها.
-      </Dialog>
+      {leaveDialog}
     </form>
     </Card>
   );

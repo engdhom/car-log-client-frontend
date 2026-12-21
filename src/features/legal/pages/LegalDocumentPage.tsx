@@ -3,7 +3,8 @@ import { Banner, Spinner } from '@carlog/ui-package';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { selectLegalDocument, selectLegalDocumentFailed } from '../legalSelectors';
 import { loadLegalDocument } from '../legalSlice';
-import { formatLegalDate, toSections } from '../legalContent';
+import { formatDate } from '../../../shared/utils/dates';
+import { toSections } from '../legalContent';
 import type { LegalDocumentKind } from '../legal.types';
 import styles from './LegalDocumentPage.module.css';
 
@@ -57,7 +58,7 @@ export function LegalDocumentPage({ kind, topBar }: { kind: LegalDocumentKind; t
           </Banner>
           <h1 className={styles.title}>{TITLES[kind]}</h1>
           <p className={styles.meta}>
-            الإصدار <bdi>{document.version}</bdi> · آخر تحديث: {formatLegalDate(document.publishedAt)}
+            الإصدار <bdi>{document.version}</bdi> · آخر تحديث: {formatDate(document.publishedAt)}
           </p>
           {sections.map((section, index) => (
             <section key={section.id} id={section.id} className={styles.section}>
