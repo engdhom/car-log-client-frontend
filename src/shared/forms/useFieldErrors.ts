@@ -27,10 +27,13 @@ export function useFieldErrors<Values extends object>(values: Values, check: (va
     setRules((shown) => keepWhere(shown, (field) => Boolean(current[field])));
   }
 
-  /** Checks every field and shows the errors. Returns true when there is at least one. */
-  function submit(): boolean {
+  /**
+   * Checks every field and shows the errors. Returns true when there is at least one.
+   * `shouldShow` leaves some out, e.g. the required fields a form may send empty (D-78).
+   */
+  function submit(shouldShow: (field: Field, rule: string) => boolean = () => true): boolean {
     const checked = check(values);
-    const shown = keepWhere(checked, (field) => Boolean(checked[field]));
+    const shown = keepWhere(checked, (field) => Boolean(checked[field]) && shouldShow(field, checked[field]!));
     setRules(shown);
     setChanged(new Set());
     return Object.keys(shown).length > 0;

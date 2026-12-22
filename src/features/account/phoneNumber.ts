@@ -42,6 +42,8 @@ export function splitTypedCode(input: string, callingCodes: Array<string | null>
 }
 
 /** Returns the E.164 number, or null when the input is not a valid number for the chosen code. A «+» goes through splitTypedCode first. */
+const ITALY_DIAL_CODE = '+39';
+
 export function toE164(dialCode: string, input: string): string | null {
   let digits = digitsOf(input);
   if (!/^\d+$/.test(digits)) return null;
@@ -53,6 +55,8 @@ export function toE164(dialCode: string, input: string): string | null {
     return /^5\d{8}$/.test(digits) ? `${dialCode}${digits}` : null;
   }
   if (digits.startsWith(codeDigits) && digits.length - codeDigits.length >= 7) digits = digits.slice(codeDigits.length);
+  // One national leading zero is not part of the international number (D-79), except in Italy where it stays.
+  if (dialCode !== ITALY_DIAL_CODE && digits.startsWith('0')) digits = digits.slice(1);
   return /^\d{7,15}$/.test(digits) ? `${dialCode}${digits}` : null;
 }
 

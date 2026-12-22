@@ -43,6 +43,8 @@ export const VEHICLE_ADDED = 'تمت إضافة المركبة';
 export const VEHICLE_UPDATED = 'تم تحديث المركبة';
 export const VEHICLE_DELETED = 'تم حذف المركبة';
 export const PLATE_HELP = 'اكتب الحروف بالعربية أو الإنجليزية';
+/** Add only, under the plate (D-78). */
+export const PLATE_BUYER_HINT = 'اشتريت مركبة علّمها بائعها مبيعة في CarLog؟ اكتب لوحتها واضغط «إضافة»';
 export const NOT_SPECIFIED = 'غير محدد';
 
 // FR-14: selling and transferring (VEHICLE_SCREENS §2.7 to §2.9, §3.2).

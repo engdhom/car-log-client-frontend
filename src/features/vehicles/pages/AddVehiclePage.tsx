@@ -9,6 +9,7 @@ import { BackLink } from '../components/BackLink';
 import { TransferCodeDialog } from '../components/TransferCodeDialog';
 import { VehicleForm, type SaveResult, type SaveVehicle } from '../components/VehicleForm';
 import { EMPTY_VEHICLE_VALUES } from '../vehicleFormValues';
+import { cleanText } from '../vehicleValidation';
 import { SALE_CANCELLED_BY_READD, VEHICLE_ADDED, VEHICLE_TRANSFERRED } from '../vehicleMessages';
 import styles from './vehiclePages.module.css';
 
@@ -47,9 +48,10 @@ export function AddVehiclePage() {
     return { problem: action.payload! };
   };
 
-  async function submitTransfer(transferCode: string): Promise<ApiProblem | null> {
+  async function submitTransfer(transferCode: string, nickname: string): Promise<ApiProblem | null> {
     if (!pendingTransfer) return null;
-    const action = await dispatch(addVehicle({ ...pendingTransfer.input, transferCode }));
+    const input = { ...pendingTransfer.input, nickname: cleanText(nickname), transferCode };
+    const action = await dispatch(addVehicle(input));
     if (!addVehicle.fulfilled.match(action)) return action.payload!;
     pendingTransfer.finish(succeeded(action.payload));
     setPendingTransfer(null);
@@ -65,8 +67,9 @@ export function AddVehiclePage() {
     <div className={`${styles.page} ${styles.form}`}>
       <BackLink to="/vehicles">مركباتي</BackLink>
       <h1 className={styles.title}>إضافة مركبة</h1>
-      <VehicleForm initialValues={EMPTY_VEHICLE_VALUES} save={save} onCancel={() => navigate('/vehicles')} />
-      <TransferCodeDialog open={pendingTransfer !== null} submit={submitTransfer} onClose={closeTransfer} />
+      <VehicleForm initialValues={EMPTY_VEHICLE_VALUES} save={save} onCancel={() => navigate('/vehicles')} sendsPlateFirst />
+      <TransferCodeDialog open={pendingTransfer !== null} initialNickname={pendingTransfer?.input.nickname ?? ''}
+        submit={submitTransfer} onClose={closeTransfer} />
     </div>
   );
 }

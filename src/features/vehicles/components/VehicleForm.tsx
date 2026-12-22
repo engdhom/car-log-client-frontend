@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { Info } from 'lucide-react';
 import {
   Banner, Button, Card, Dialog, Dropdown, NumberField, OptionCards, PlateInput, TextField,
   type DropdownOption,
@@ -19,7 +20,7 @@ import {
   COLORS, COLOR_LABELS, ENGINE_LABELS, FUEL_LABELS, formatOdometer, hasFuelGrade, modelYears,
 } from '../vehicleDisplay';
 import {
-  INVALID_VALUE, PLATE_HELP, VEHICLE_NOT_FOUND, VEHICLE_SOLD, fieldMessage, ruleMessage,
+  INVALID_VALUE, PLATE_BUYER_HINT, PLATE_HELP, VEHICLE_NOT_FOUND, VEHICLE_SOLD, fieldMessage, ruleMessage,
 } from '../vehicleMessages';
 import {
   cleanPlate, cleanText, cleanVin, nicknameRule, odometerRule, otherNameRule, plateRule, vinRule,
@@ -61,6 +62,11 @@ interface VehicleFormProps {
   requiresChange?: boolean;
   /** Edit only: a lower reading asks first (D-54). */
   savedOdometerKm?: number | null;
+  /**
+   * Add only (D-78): a buyer types the plate alone, so the form is sent with empty required fields and the server
+   * answers from the plate first. Their errors show only when the answer is not the transfer code step.
+   */
+  sendsPlateFirst?: boolean;
 }
 
 const OTHER = '__other__';
@@ -89,6 +95,18 @@ function toInput(values: VehicleFormValues): VehicleInput {
     engineType: values.engineType,
     fuelGrade: hasFuelGrade(values.engineType) ? values.fuelGrade : null,
   };
+}
+
+/** A required field left empty, which the add form may send as it is (D-78). Typed values are still checked. */
+function isEmptyRequired(field: FieldName, values: VehicleFormValues): boolean {
+  const freeModel = values.isMakeOther || values.isModelOther;
+  switch (field) {
+    case 'make': return values.isMakeOther ? !values.makeOtherName.trim() : !values.makeId;
+    case 'model': return freeModel ? !values.modelOtherName.trim() : !values.modelId;
+    case 'modelYear': return !values.modelYear;
+    case 'plate': return !values.plate.letters && !values.plate.digits;
+    default: return false;
+  }
 }
 
 function checkFields(values: VehicleFormValues): FieldRules {
@@ -126,7 +144,9 @@ function bannerFor(problem: ApiProblem | null, changedSinceSubmit: (field: Field
 }
 
 /** The add and edit form of FR-8 and FR-11 (VEHICLE_SCREENS §2.3, §2.5). */
-export function VehicleForm({ initialValues, save, onCancel, requiresChange = false, savedOdometerKm = null }: VehicleFormProps) {
+export function VehicleForm({
+  initialValues, save, onCancel, requiresChange = false, savedOdometerKm = null, sendsPlateFirst = false,
+}: VehicleFormProps) {
   const dispatch = useAppDispatch();
   const isSignedIn = useAppSelector(selectIsSignedIn);
   const makes = useAppSelector(selectMakes);
@@ -176,6 +196,8 @@ export function VehicleForm({ initialValues, save, onCancel, requiresChange = fa
     setIsSaving(false);
     // Values stay in the form on failure (FR-8).
     if ('problem' in result) {
+      // Not the transfer code step: the empty required fields show their errors as usual (D-78).
+      if (sendsPlateFirst) submit();
       setProblem(result.problem);
       focusFirstError();
     } else if ('goTo' in result) leaveWithoutAsking(result.goTo);
@@ -184,7 +206,7 @@ export function VehicleForm({ initialValues, save, onCancel, requiresChange = fa
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setProblem(null);
-    if (submit()) {
+    if (submit(sendsPlateFirst ? (field) => !isEmptyRequired(field, values) : undefined)) {
       focusFirstError();
       return;
     }
@@ -272,8 +294,11 @@ export function VehicleForm({ initialValues, save, onCancel, requiresChange = fa
           />
         </div>
 
-        <PlateInput label="رقم اللوحة" help={PLATE_HELP} value={values.plate} error={plateError}
-          onChange={(plate) => update({ plate })} />
+        <div className={styles.plate}>
+          <PlateInput label="رقم اللوحة" help={PLATE_HELP} value={values.plate} error={plateError}
+            onChange={(plate) => update({ plate })} />
+          {sendsPlateFirst && <p className={styles.hint}><Info size={16} aria-hidden="true" />{PLATE_BUYER_HINT}</p>}
+        </div>
 
         <h2 className={styles.section}>بيانات إضافية</h2>
         <div className={styles.twoColumns}>

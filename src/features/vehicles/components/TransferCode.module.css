@@ -3,6 +3,7 @@
 
 .codeRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -10,12 +11,29 @@
   border-radius: 12px;
   background: var(--color-background-surface-subtle);
 }
+/*
+ * The code never breaks into two lines (VEHICLE_SCREENS §2.9). When the row is too narrow «نسخ» wraps under it:
+ * the code's much larger grow share keeps the button at its own width on a shared line, and alone on its
+ * own line the button fills the width.
+ */
 .code {
-  font-size: 30px;
-  line-height: 38px;
+  flex: 1000 0 auto;
+  white-space: nowrap;
+  font-size: var(--code-display-font-size);
+  line-height: var(--code-display-line-height);
   font-weight: var(--font-weight-extra-bold);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 4px;
+  letter-spacing: var(--code-display-letter-spacing);
+}
+.codeRow > button { flex: 1 0 auto; }
+
+@media (max-width: 479px) {
+  .codeRow { padding: 10px 12px; }
+  .code {
+    font-size: var(--code-display-font-size-compact);
+    line-height: var(--code-display-line-height-compact);
+    letter-spacing: var(--code-display-letter-spacing-compact);
+  }
 }
 .copied, .copied:hover { color: var(--color-status-success-text); }
 

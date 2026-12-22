@@ -21,3 +21,16 @@
 @media (max-width: 767px) {
   .twoColumns { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The buyer's hint under the plate's help line, add form only (D-78, VEHICLE_SCREENS §2.8). */
+.plate { display: flex; flex-direction: column; gap: var(--space-2); }
+.hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-status-info-text);
+}
+.hint svg { flex-shrink: 0; margin-block-start: 1px; color: var(--color-status-info-icon); }
