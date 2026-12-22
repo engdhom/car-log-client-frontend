@@ -50,6 +50,30 @@ describe('toE164 with other codes', () => {
   });
 });
 
+describe('toE164 drops one national zero after the code (D-79)', () => {
+  it.each([
+    ['+20', '0100 123 4567', '+201001234567'],
+    ['+20', '20 0100 123 4567', '+201001234567'],
+    ['+44', '07911 123456', '+447911123456'],
+    ['+971', '050 123 4567', '+971501234567'],
+    ['+20', '٠١٠٠١٢٣٤٥٦٧', '+201001234567'],
+    ['+20', '00100 123 4567', '+2001001234567'],
+  ])('%s %s → %s', (dialCode, input, expected) => {
+    expect(toE164(dialCode, input)).toBe(expected);
+  });
+
+  it('keeps the zero for Italy (+39)', () => {
+    expect(toE164('+39', '06 1234 5678')).toBe('+390612345678');
+    expect(toE164('+39', '333 123 4567')).toBe('+393331234567');
+  });
+
+  it('matches what the server stores for the same input', () => {
+    // The server (8644a36) stores +20 «0100 123 4567» as +201001234567 and +39 «06…» unchanged.
+    expect(toE164('+20', '0100 123 4567')).toBe('+201001234567');
+    expect(toE164('+39', '06 12345678')).toBe('+390612345678');
+  });
+});
+
 describe('splitTypedCode (BUG-WEB-01)', () => {
   it('returns undefined when the input does not start with a plus sign', () => {
     expect(splitTypedCode('0551234567', CALLING_CODES)).toBeUndefined();

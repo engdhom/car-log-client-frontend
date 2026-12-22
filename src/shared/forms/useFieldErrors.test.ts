@@ -101,4 +101,33 @@ describe('useFieldErrors (DESIGN_SYSTEM 7.2)', () => {
     act(() => { result.current.submit(); });
     expect(result.current.changedSinceSubmit('name')).toBe(false);
   });
+
+  it('submit(shouldShow) leaves out the rules it is told to skip, and reports only what it shows (D-78)', () => {
+    const { result } = renderForm({ ...EMPTY, password: 'abc' });
+    let hasErrors = false;
+    act(() => { hasErrors = result.current.submit((field, rule) => !(field === 'name' && rule === 'NameRequired')); });
+
+    expect(hasErrors).toBe(true);
+    expect(result.current.ruleOf('name')).toBeNull();
+    expect(result.current.ruleOf('password')).toBe('PasswordTooShort');
+  });
+
+  it('submit(shouldShow) reports no errors when every failing rule is skipped (D-78)', () => {
+    const { result } = renderForm();
+    let hasErrors = true;
+    act(() => { hasErrors = result.current.submit((_field, rule) => !rule.endsWith('Required')); });
+
+    expect(hasErrors).toBe(false);
+    expect(result.current.ruleOf('name')).toBeNull();
+    expect(result.current.ruleOf('password')).toBeNull();
+  });
+
+  it('a plain submit after a filtered one shows every error again', () => {
+    const { result } = renderForm();
+    act(() => { result.current.submit(() => false); });
+    act(() => { result.current.submit(); });
+
+    expect(result.current.ruleOf('name')).toBe('NameRequired');
+    expect(result.current.ruleOf('password')).toBe('PasswordRequired');
+  });
 });
